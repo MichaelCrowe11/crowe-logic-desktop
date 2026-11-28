@@ -93,10 +93,16 @@ brief asks for what is visible before any verdict on
 contamination. A free Crowe ID is told Vision needs a plan instead of being
 handed to a text model. Photos are never written into the saved session.
 
-**Refused, with a reason.** The shell, the file tree, git, and MCP plugins.
-There is no PTY on iOS or Android, no workspace folder to point at, and no way
-to spawn a plugin server. Those panes state that rather than showing an empty
-list, and the Settings rows that configure them are hidden.
+**Cloud terminal.** Sign in with a Pro or higher Crowe ID, then open Settings →
+Remote machine → **Use Crowe cloud computer**. On Home, tap **Cloud terminal**
+to open up to three interactive shells on your account’s Linux sandbox.
+Each connection uses a single-use WebSocket ticket. Reopening the connection
+after switching apps reattaches to a running shell. Save files you want to
+keep in `~/persist` before the sandbox goes to sleep.
+
+The phone also supports terminals shared by a paired desktop. Without a
+paired host, the phone has no local shell. The local file tree, git, and MCP
+plugin servers require a desktop workspace.
 
 ## Engine selection
 

@@ -1721,6 +1721,7 @@ function methodPaths(surface) {
 
   await check("the cloud terminal answers phone-mirror's session protocol from a WebSocket", async () => {
     const prefs = new Map(), posts = [], sockets = [];
+    let delayTicket, delayPair;
     class FakeWS {
       constructor(url) { this.url = url; this.sent = []; sockets.push(this); setTimeout(() => this.onmessage && this.onmessage({ data: '{"type":"ready"}' }), 0); }
       send(d) { this.sent.push(typeof d === "string" ? d : Buffer.from(d).toString()); }
@@ -1736,8 +1737,10 @@ function methodPaths(surface) {
       },
       CapacitorHttp: { request: async (opts) => {
         posts.push(opts);
+        if (delayPair && opts.url.endsWith("/v1/pair")) await delayPair;
         if (opts.url.endsWith("/v1/pair")) return { status: 200, data: JSON.stringify({ url: "https://computer.crowelogic.com", token: "ccm_test" }) };
         if (opts.url.endsWith("/v1/terminal/ticket")) {
+          if (delayTicket) await delayTicket;
           const b = JSON.parse(opts.data);
           return { status: 200, data: JSON.stringify({ url: `wss://computer.crowelogic.com/v1/terminal?ticket=t-${posts.length}`, session: b.session }) };
         }
@@ -1793,7 +1796,33 @@ function methodPaths(surface) {
     const gone = await tr.call("/sessions/poll", { ...p, after: 0, wait: 0 });
     assert(gone.status === 410, "a closed session still answered");
     assert((await tr.call("/sessions/list")).data.sessions.length === 2, "the closed terminal is still listed");
-    return "list/open/poll/input/resize/reconnect/close, cap of three";
+    const replacement = await tr.call("/sessions/open", { cols: 80, rows: 24 });
+    sockets[1].drop(); // Late close from the previous occupant of term-1.
+    assert((await tr.call("/sessions/list")).data.sessions.some((t) => t.generation === replacement.data.generation), "a late close removed the replacement");
+    const waitingAtLogout = tr.call("/sessions/poll", { sessionId: replacement.data.id, generation: replacement.data.generation, after: 0, wait: 4000 });
+    await new Promise((r) => setTimeout(r, 5));
+    await bridge.auth.logout();
+    assert((await waitingAtLogout).status === 410, "sign-out left a terminal poll alive");
+    assert(sockets.slice(-3).every((socket) => socket.closedByUs), "sign-out left an open socket");
+    await bridge.setConfig({ token: "d.e.f" });
+    await bridge.remote.pairCloud();
+    assert((await tr.call("/sessions/list")).data.sessions.length === 0, "previous terminals appeared after pairing again");
+    let release;
+    delayTicket = new Promise((resolve) => { release = resolve; });
+    const opening = tr.call("/sessions/open");
+    await new Promise((r) => setTimeout(r, 5));
+    const beforeLogout = sockets.length;
+    await bridge.auth.logout();
+    release();
+    assert((await opening).error && sockets.length === beforeLogout, "a late ticket opened a socket after logout");
+    await bridge.setConfig({ token: "g.h.i" });
+    delayPair = new Promise((resolve) => { release = resolve; });
+    const pairing = bridge.remote.pairCloud();
+    await new Promise((r) => setTimeout(r, 5));
+    await bridge.auth.logout();
+    release();
+    assert((await pairing).error && !(await bridge.getConfig()).remote.configured, "a late pairing restored the machine after logout");
+    return "open, input, resize, replay, slot reuse and sign-out";
   });
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nall mobile bridge checks passed");

@@ -139,6 +139,12 @@
   })();
 
   async function saveConfig(patch) {
+    const oldSubject = patch.token && isCloudRemote() && decodeJwt(config.token)?.sub;
+    if (oldSubject && decodeJwt(patch.token)?.sub !== oldSubject) {
+      patch = { ...patch, remoteUrl: "", remoteToken: "" };
+    }
+    if (isCloudRemote() && ((patch.remoteUrl !== undefined && patch.remoteUrl !== config.remoteUrl) ||
+        (patch.remoteToken !== undefined && patch.remoteToken !== config.remoteToken))) cloudTerminal.detach();
     for (const [k, v] of Object.entries(patch || {})) {
       if (k === "autonomy" && !TIERS.has(v)) continue;
       if (k === "token" && v === "") continue;        // blank means "keep current", as Settings promises
@@ -146,6 +152,13 @@
     }
     await store.set("config", config);
     return config;
+  }
+  async function forgetDeletedAccount() {
+    authGeneration++;
+    config.token = "";
+    const patch = isCloudRemote() ? { remoteUrl: "", remoteToken: "" } : {};
+    await saveConfig({ ...patch, refreshToken: "" });
+    announceRemote();
   }
   const base = () => String(config.baseUrl || DEFAULTS.baseUrl).replace(/\/$/, "");
 
@@ -487,6 +500,7 @@
         const r = await nativePost(`${CLOUD_COMPUTER}/v1/terminal/ticket`,
           { "Content-Type": "application/json", Authorization: `Bearer ${config.remoteToken}` },
           JSON.stringify({ session: t.id, cols: t.cols, rows: t.rows }));
+        if (t.closed) throw new Error("The terminal session ended.");
         let data = null; try { data = JSON.parse((r && r.text) || "null"); } catch { /* below */ }
         if (!r || !r.ok || !data || !data.url) throw Object.assign(new Error((data && data.detail) || `the terminal ticket was refused (HTTP ${r ? r.status : "?"})`), { status: r && r.status });
         if (!String(data.url).startsWith("wss://computer.crowelogic.com/")) throw new Error("the cloud computer answered with an unexpected terminal address");
@@ -505,6 +519,7 @@
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => { try { ws.close(); } catch { /* gone */ } reject(new Error("the cloud terminal did not answer")); }, 120000);
           ws.onmessage = (e) => {
+            if (t.closed) return;
             if (typeof e.data === "string") {
               let m = null; try { m = JSON.parse(e.data); } catch { return; }
               if (m && m.type === "ready") {
@@ -523,7 +538,7 @@
           ws.onclose = () => {
             clearTimeout(timer);
             t.ws = null; t.ready = false;
-            if (t.ended) { t.closed = true; sessions.delete(t.id); }
+            if (t.ended) { t.closed = true; if (sessions.get(t.id) === t) sessions.delete(t.id); }
             wake(t);
             reject(new Error(t.note || "the cloud terminal closed"));
           };
@@ -559,7 +574,7 @@
           seq: 0, events: [], screen: "", waiters: [], ws: null, ready: false };
         sessions.set(id, t);
         const failed = await ensure(t);
-        if (failed) { sessions.delete(id); return failed; }
+        if (failed) { if (sessions.get(id) === t) sessions.delete(id); return failed; }
         return { ok: true, data: meta(t) };
       }
       const { t, gone } = current(body);
@@ -604,7 +619,15 @@
       }
       return { error: "Unknown session operation.", status: 404 };
     }
-    return { call, _sessions: sessions };
+    function detach() {
+      for (const t of sessions.values()) {
+        t.closed = true;
+        try { t.ws?.close(); } catch { /* already disconnected */ }
+        wake(t);
+      }
+      sessions.clear();
+    }
+    return { call, detach };
   })();
 
   /* Pairing by link, which is how a person who is not the author of this app
@@ -2353,6 +2376,7 @@
         // Clear access before any network or storage wait. A late refresh or
         // sign-in response must not resurrect this session.
         config.token = ""; config.refreshToken = "";
+        cloudTerminal.detach();
         config.remoteUrl = ""; config.remoteToken = ""; config.keys = {};
         try { window.CroweLocalRooms?.stopAll(); } catch { /* clear account access even if a room cannot stop */ }
         for (const r of runs.values()) { r.aborted = true; try { r.controller?.abort(); } catch {} }
@@ -2421,7 +2445,7 @@
               const detail = d && d.detail; const msg = detail && (detail.message || (typeof detail === "string" ? detail : "")) || d && d.error || "";
               return { opened: false, deleted: false, error: msg || `Deletion failed (${res.status})` };
             }
-            await saveConfig({ refreshToken: "" }); config.token = ""; await store.set("config", config);
+            await forgetDeletedAccount();
             return { opened: false, deleted: true };
           }
           // 404 or unreachable: the gateway predates 0.2.20, use the console.
@@ -2438,7 +2462,7 @@
             if (!config.refreshToken) { resolve({ opened: true, deleted: null }); return; }
             const alive = await refreshToken();
             if (alive) { resolve({ opened: true, deleted: false }); return; }
-            await saveConfig({ refreshToken: "" }); config.token = ""; await store.set("config", config);
+            await forgetDeletedAccount();
             resolve({ opened: true, deleted: true });
           };
           // Promise.resolve for the same reason as in signIn: the injected
@@ -2607,6 +2631,7 @@
       pairCloud: async () => {
         await ready;
         if (!config.token) return { error: 'Sign in with Crowe ID first.' };
+        const generation = authGeneration, subject = decodeJwt(config.token)?.sub;
         const call = () => nativePost(`${CLOUD_COMPUTER}/v1/pair`, { "Content-Type": "application/json", Authorization: `Bearer ${config.token}` },
           JSON.stringify({ label: PLATFORM === "android" ? "android" : "iphone" }));
         let r;
@@ -2619,6 +2644,7 @@
         try { data = JSON.parse(r.text || "null"); } catch { /* reported below */ }
         if (r.status === 402) return { error: (data && data.detail) || "The cloud computer needs a Pro plan or higher.", upgrade: true };
         if (!r.ok || !data || !data.token) return { error: (data && data.detail) || `pairing failed (HTTP ${r.status})` };
+        if (generation !== authGeneration || !config.token || decodeJwt(config.token)?.sub !== subject) return { error: "Sign-in changed before pairing finished." };
         const where = pairAddress(data.url || CLOUD_COMPUTER);
         if (where.error || where.url !== CLOUD_COMPUTER) return { error: "the cloud computer answered with an unexpected address" };
         await saveConfig({ remoteUrl: CLOUD_COMPUTER, remoteToken: String(data.token) });
