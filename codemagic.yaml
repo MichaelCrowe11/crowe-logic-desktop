@@ -1,6 +1,10 @@
 # Codemagic: iPhone app -> TestFlight (internal testers only; never App Store review).
 #
-# Apple side (done Nov 9, 2026): Apple Distribution certificate 47AYZCBQWB (expires Nov 9, 2027)
+# Public-update candidate: 1.3.0 is higher than live 1.2. Keep upload TestFlight-only;
+# public review and release are handled separately in App Store Connect after device QA.
+# The successful Nov 28 standard workflow uses crowe-ios-distribution with
+# CroweLogicAppStoreDist2 and CroweLogicShareAppStoreDist2 (both expire Nov 28, 2027).
+# Historical Apple side (Nov 9, 2026): Apple Distribution certificate 47AYZCBQWB (expires Nov 9, 2027)
 # and App Store profiles "Crowe Logic AppStore Codemagic" (com.crowelogic.mobile) and
 # "Crowe Logic Share AppStore Codemagic" (com.crowelogic.mobile.share), both carrying the
 # App Group group.com.crowelogic.mobile. No push entitlement is used.
@@ -37,7 +41,7 @@ workflows:
         bundle_identifier: com.crowelogic.mobile   # also fetches com.crowelogic.mobile.* (CroweShare)
       vars: &vars
         BUNDLE_ID: com.crowelogic.mobile
-        MARKETING_VERSION: 0.26.22
+        MARKETING_VERSION: 1.3.0
         XCODE_PROJECT: mobile/ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 22          # Capacitor 8 CLI needs Node 22+; matches the repo's CI
