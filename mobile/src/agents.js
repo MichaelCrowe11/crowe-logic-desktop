@@ -15,8 +15,12 @@
  *
  * Security shape: the machine token never leaves the bridge. Calls go
  * through window.croweMirrorTransport.machine, which is allowlisted to the
- * two agent routes; the computer checks the token and the plan, rate-limits,
- * and writes every ask to the account's audit list.
+ * computer's control routes; the computer checks the token and the plan,
+ * rate-limits, and writes every ask to the account's audit list. When a
+ * run's output says the agent was stopped by a missing or refused key,
+ * the card says so and points at the Key store below — the closest thing
+ * to a key request this surface can honestly make, since the computer
+ * has no channel for asking on its own.
  */
 (() => {
   "use strict";
@@ -102,6 +106,9 @@
     const d = r.data;
     note.textContent = d.exit_code === 0 ? "Done." : `Finished with exit ${d.exit_code}.`;
     const text = [d.stdout || "", d.stderr ? `\n— stderr —\n${d.stderr}` : ""].join("").trim();
+    if (d.exit_code !== 0 && /api[_-]?key|not authenticated|unauthori[sz]ed|invalid[_ ]?auth|missing.*credential/i.test(text)) {
+      note.textContent += " This agent may be waiting on a key — add it in the Key store below, then run the ask again.";
+    }
     out.textContent = text || "(no output)";
     out.hidden = false;
   }
