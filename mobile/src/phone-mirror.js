@@ -42,7 +42,7 @@
         <div class="mirror-notice" data-notice hidden><span data-notice-text role="status" aria-live="polite"></span><button type="button" data-dismiss aria-label="Dismiss message">Dismiss</button></div>
         <section data-panel="terminal" class="mirror-terminal-panel">
           <div class="mirror-screen-scroll" data-scroll><div class="mirror-screen" data-screen></div></div>
-          <div class="mirror-controls" data-control-row><span data-owner>Viewing only</span><button type="button" data-control disabled>Take control</button></div>
+          <div class="mirror-controls" data-control-row><span class="mirror-connection" data-connection role="status">Offline</span><span data-owner>Viewing only</span><button type="button" data-control disabled>Take control</button></div>
           <section class="mirror-paste" data-paste-review hidden aria-label="Review clipboard text"><label>Review paste<textarea data-paste-text readonly aria-label="Clipboard text" rows="3"></textarea></label><p>Line breaks become spaces. Return stays yours.</p><div><button type="button" data-paste-cancel>Cancel</button><button type="button" data-paste-type>Type text</button></div></section>
           <div class="mirror-keys" data-keys hidden></div>
           <button type="button" class="mirror-kb-show" data-kb-show hidden>Crowe keyboard</button>
@@ -134,13 +134,16 @@
       $("[data-control]").textContent = engine() ? (lease === null ? "Take over" : "Hand back") : lease === null ? "Take control" : "Release";
       $("[data-control]").hidden = own() && lease !== null;
       const typing = connected && lease !== null;
+      root.dataset.connection = connected ? "online" : selected ? "reconnecting" : "offline";
+      $("[data-connection]").textContent = connected ? "Live" : selected ? "Reconnecting" : "Offline";
       if (!typing || keyboardMode !== "crowe" || controlBusy || pasteReview) keys?.cancelSpeech();
       $("[data-keys]").hidden = !typing || keyboardMode !== "crowe" || Boolean(pasteReview);
       $("[data-kb-show]").hidden = !typing || keyboardMode === "crowe" || Boolean(pasteReview);
       // The phone's keyboard rises only when it was asked for by the globe key.
       terminal.textarea?.setAttribute("inputmode", keyboardMode === "system" ? "text" : "none");
       $("[data-close]").hidden = !own() && !engine();
-      $("[data-close]").disabled = !connected || closing;
+      // Cloud sessions can be closed locally even when the socket is down.
+      $("[data-close]").disabled = closing || (!connected && !cloud());
       $("[data-close]").textContent = engine() ? "Stop" : "Close";
       $("[data-close]").setAttribute("aria-label", engine() ? "Stop this engine terminal" : "Close this shell");
       $("[data-open]").disabled = !canOpen || opening;
@@ -337,18 +340,27 @@
         connected = true; heldBy = value.controller; lease = value.controller?.deviceId === deviceId ? value.controller.lease : null;
         $("[data-owner]").textContent = value.controller ? (value.controller.deviceId === deviceId ? (engine() ? `You have the keys. ${selected.engineName || "The engine"} waits.` : "You have control") : `Control: ${value.controller.name}`)
           : engine() ? `${selected.engineName || "An engine"} ${value.busy ? "is running a command" : "is working here"}. Watching live.` : own() ? "Tap Take control to type" : "Viewing only";
+        // Do not wait for a large replay before showing the keyboard and live state.
+        controls();
         if (value.snapshot !== null) {
           terminal.reset(); terminal.resize(value.cols, value.rows);
-          await new Promise(resolve => terminal.write(value.snapshot, resolve));
-        } else for (const event of value.events) {
-          if (disposed || epoch !== currentEpoch || document.hidden) return;
-          if (event.seq !== seq + 1) { seq = -1; return; }
-          if (event.type === "resize") terminal.resize(event.cols, event.rows);
-          else await new Promise(resolve => terminal.write(event.data, resolve));
-          if (disposed || epoch !== currentEpoch) return;
-          seq = event.seq;
+          if (value.snapshot) await new Promise(resolve => terminal.write(value.snapshot, resolve));
+        } else {
+          // Coalesce contiguous PTY output while preserving resize boundaries and sequence checks.
+          let pending = "", cursor = seq;
+          const valid = () => !disposed && epoch === currentEpoch && !document.hidden;
+          const flush = async () => { if (pending) { const chunk = pending; pending = ""; await new Promise(resolve => terminal.write(chunk, resolve)); } };
+          for (const event of value.events) {
+            if (!valid()) return;
+            if (event.seq !== cursor + 1) { seq = -1; return; }
+            if (event.type === "resize") { await flush(); if (!valid()) return; terminal.resize(event.cols, event.rows); }
+            else { pending += event.data; if (pending.length >= 16384) await flush(); }
+            cursor = event.seq;
+          }
+          if (!valid()) return;
+          await flush();
         }
-        if (disposed || epoch !== currentEpoch) return;
+        if (disposed || epoch !== currentEpoch || document.hidden) return;
         seq = value.seq;
         sizeScreen();
         await readDraft(value.draft, currentEpoch);
