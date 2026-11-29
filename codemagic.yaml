@@ -136,3 +136,46 @@ workflows:
       - *ipa
     artifacts: *artifacts
     publishing: *publishing
+
+  ios-screenshots:
+    name: iOS Screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    # No integrations and no ios_signing on purpose: nothing here talks to App
+    # Store Connect and a simulator build is unsigned. The PNGs leave the build
+    # only as artifacts, for website/store copy. There are no push triggers.
+    environment:
+      vars: *vars
+      node: 22          # same toolchain as ios-testflight
+      xcode: latest
+    cache: *cache
+    scripts:
+      - *install
+      - *bridge
+      - *web
+      - name: Build for iOS Simulator (unsigned)
+        script: |
+          set -o pipefail
+          # Debug, not Release: the screens are the bundled web assets, which
+          # are identical either way, and Debug builds noticeably faster.
+          # No version/build-number steps: a screenshot run must not consume a
+          # TestFlight build number, and the build-number step needs the App
+          # Store Connect integration this workflow deliberately omits.
+          xcodebuild build \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/simulator \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/simulator-build.log
+      - name: Capture screenshots in the simulator
+        # bash, not ./: the file's exec bit is not guaranteed to survive every
+        # path into the repo. The script documents exactly what it captures
+        # (fresh install, unpaired first run) and what it cannot honestly
+        # capture (anything behind a tap or a live cloud pairing).
+        script: bash mobile/scripts/capture-screenshots.sh
+    artifacts:
+      - screenshots/*.png
+      - screenshots/*.txt
+      - build/simulator-build.log
