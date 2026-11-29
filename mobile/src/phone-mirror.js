@@ -62,7 +62,7 @@
     try { const saved = Number(localStorage.getItem(FONT_KEY)); if (saved >= 9 && saved <= 22) fontSize = saved; } catch { /* default */ }
     const terminal = new window.Terminal({ cols: 80, rows: 24, fontFamily: "JetBrains Mono, ui-monospace, Menlo, monospace", fontSize,
       scrollback: 1000, disableStdin: true, allowProposedApi: true, cursorBlink: true,
-      theme: { background: "#0b0e12", foreground: "#eceae4", cursor: "#d2ad62", selectionBackground: "rgba(210,173,98,0.35)" } });
+      theme: { background: "#121212", foreground: "#eceae4", cursor: "#d2ad62", selectionBackground: "rgba(210,173,98,0.35)" } });
     terminal.open($("[data-screen]"));
     let sessions = [], selected = null, epoch = 0, seq = -1, connected = false, lease = null, deviceId = null, disposed = false, canOpen = false;
     let draft = null, hostDraft = null, draftKey = null, conflict = false, dirty = false, busy = false, polling = false, opening = false;
