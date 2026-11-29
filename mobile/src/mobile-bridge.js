@@ -460,6 +460,15 @@
       if (isCloudRemote()) return cloudTerminal.call(route, body);
       return remoteCall(route, body, "session connection");
     },
+    // The agent layer on the paired machine (the cloud computer's
+    // /v1/agents registry + one-shot asks, drawn by agents.js). Allowlisted
+    // to those two routes; the machine token stays in this closure and the
+    // computer checks it, the plan and the rate limit on every call.
+    async machine(path, body = {}) {
+      await ready;
+      if (!/^\/v1\/agents(\/run)?$/.test(path)) return { error: "Unknown machine operation." };
+      return remoteCall(path, body, "agent call");
+    },
     // phone-mirror.js reads this to drop the desktop-only parts (drafts, grants).
     cloud: () => isCloudRemote(),
     storage: store,
