@@ -269,3 +269,69 @@
 .mirror-profile-save:disabled{opacity:.5}
 .mirror-profile-note{font:400 13px Inter,sans-serif;color:var(--mt-dim)}
 .mirror-profile-foot{margin:0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+
+/* Design pass 1.4 (brief 2026-11-28): hierarchy and rhythm polish on the
+   same tokens. Panel #161616 is the card tone; Carbon #191919 is chrome
+   (the machine strip, bars, controls). Brass is the live indicator and
+   the one action per card; serif display type leaves the instrument
+   surfaces for the grotesque the brief specifies. Flat only, radii 8px. */
+.phone-mirror{--mt-panel:#161616}
+
+/* Home — the status board (§5.1): one 16px rhythm, denser session rows,
+   the machine's live dot in brass with the signature pulse. */
+.mirror-hosts{gap:16px;padding-top:16px}
+.mirror-host{gap:12px;padding:16px;border-top-color:var(--mt-line)}
+.mirror-list-heading{margin-bottom:-8px}
+.mirror-empty{padding:16px}
+.mirror-dot.on{background:var(--mt-gold);box-shadow:0 0 0 4px rgba(208,180,113,.18);animation:mt-pulse 1.6s ease-in-out infinite}
+.phone-mirror .mirror-session{min-height:72px;padding:14px 16px}
+.mirror-session-glyph{width:36px;height:36px;border-top-color:var(--mt-line)}
+.mirror-session-glyph.live{border-color:var(--mt-gold)}
+@media (prefers-reduced-motion:reduce){.mirror-dot.on{animation:none}}
+
+/* Type hierarchy (§4): one card-title size across every Home card,
+   set in Inter — the host name already sits at 17px/600. */
+.mirror-heading h1{font:600 24px/1.2 Inter,sans-serif;letter-spacing:-.01em}
+.mirror-agents-title,.mirror-ledger-title,.mirror-keystore-title,.mirror-profile-title{font:600 17px/1.3 Inter,sans-serif}
+
+/* Card tone (§4): the sections sit on Panel; the host card above them
+   stays Carbon, the machine strip. Inputs already step down to Ink
+   wells; receipts step up to Carbon so they read on a Panel card. */
+.mirror-agents,.mirror-ledger,.mirror-keystore,.mirror-profile{background:var(--mt-panel);padding:16px}
+.mirror-ledger-receipt,.mirror-keystore-receipt{background:var(--mt-raise);line-height:1.5}
+
+/* The ledger (§5.4): group headings ride the flex rhythm instead of
+   stacking margins on it; rows match Home's session-row type size and
+   press feedback; live reads brass, as on the machine strip. */
+.mirror-ledger-group{margin:0}
+.mirror-ledger-row{min-height:52px}
+.mirror-ledger-row-main b{font-size:14px}
+.phone-mirror .mirror-ledger-row:active{background:rgba(255,255,255,.04)}
+.mirror-ledger-row:focus-visible{outline-offset:-3px}
+.mirror-ledger-pill.is-live{color:var(--mt-gold);border-color:rgba(208,180,113,.45)}
+.mirror-ledger-replay-box{margin-top:0}
+
+/* Key store (§5.5): the add-key form is the signature sheet — its own
+   Ink well inside the Panel card, edged in brass; the ask leads. */
+.mirror-keystore-group{margin:0}
+.mirror-keystore-form{margin-top:0;padding:14px;border:1px solid rgba(208,180,113,.45);border-radius:8px;background:var(--mt-bg)}
+.mirror-keystore-ask{font-size:15px}
+
+/* Agents (§5.2): one brass action per card — Run carries it; the Ask
+   toggle goes quiet Bone so the commit action is the only accent. */
+.mirror-agents-ask{border-color:var(--mt-line);color:var(--mt-ink)}
+
+/* Profile: the group label rides the same flex rhythm as the ledger's. */
+.mirror-profile-group{margin:0}
+
+/* The watch (scope addition, brief §3/§5.2): the session view while a
+   session is live — the computer's screen for that same session. A
+   brass pulse in the Live pill (the signature motion, again), elapsed
+   time in monospace, and one honest note about the record's cadence.
+   Depth is the replay box's existing 1px rule; nothing new is raised. */
+.mirror-ledger-watchbar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.mirror-ledger-watchbar .mirror-icon{margin-left:auto}
+.mirror-watch-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--mt-gold);animation:mt-pulse 1.6s ease-in-out infinite;vertical-align:1px}
+.mirror-ledger-elapsed{font:400 12px "JetBrains Mono",monospace;color:var(--mt-dim)}
+.mirror-ledger-watch-note{margin:8px 0 0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+@media (prefers-reduced-motion:reduce){.mirror-watch-dot{animation:none}}
