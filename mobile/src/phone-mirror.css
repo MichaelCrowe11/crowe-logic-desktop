@@ -161,3 +161,23 @@
   .crowe-kb{padding-bottom:4px}
 }
 @media (prefers-reduced-motion:reduce){.ck-voice-dot.on,.mirror-session-glyph.live{animation:none}.phone-mirror button{transition:none}}
+
+/* Release 1.3: compact graphite terminal chrome, consistent gold accents,
+   readable live state, and more screen space for the shell. */
+.phone-mirror{--mt-bg:#0c1015;--mt-raise:#171e26;--mt-key:#252d38;--mt-key-fn:#1b222b;--mt-line:rgba(235,232,224,.13);--mt-dim:#a8b0ba;--mt-live:#74c99a;--mt-stop:#f29b86}
+.mirror-hosts{gap:18px;padding-top:20px}
+.mirror-host{background:var(--mt-raise);border-radius:14px;box-shadow:none}
+.mirror-heading h1{font-size:27px}
+.mirror-bar,.mirror-controls{background:var(--mt-raise)}
+.mirror-toolbar{background:var(--mt-bg)}
+.mirror-screen-scroll{background:#0b0e12}
+.mirror-controls{gap:8px;justify-content:flex-start;min-height:44px}
+.mirror-controls [data-owner]{flex:1}
+.mirror-connection{display:inline-flex;align-items:center;gap:5px;flex:none;color:var(--mt-dim);font:600 11px/1.4 Inter,sans-serif;white-space:nowrap}
+.mirror-connection::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.phone-mirror[data-connection=online] .mirror-connection{color:var(--mt-live)}
+.phone-mirror[data-connection=reconnecting] .mirror-connection{color:var(--mt-gold)}
+.mirror-keys{max-height:48%;background:#11171e}
+.phone-mirror .ck-key{border-radius:7px}
+.phone-mirror .mirror-open{background:var(--mt-gold);color:#16130d;border-color:var(--mt-gold)}
+@media (orientation:landscape) and (max-height:480px){.mirror-keys{max-height:none}}
