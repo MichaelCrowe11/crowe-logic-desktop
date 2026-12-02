@@ -1,6 +1,13 @@
 # Codemagic: iPhone app -> TestFlight (internal testers only; never App Store review).
 #
-# Apple side (done Nov 9, 2026): Apple Distribution certificate 47AYZCBQWB (expires Nov 9, 2027)
+# Public-update candidate: 1.3.1 (design pass). 1.3.0 was approved and released
+# publicly on 2026-11-29, which closed the 1.3.0 train for new build uploads
+# (App Store Connect error 90186 on the first 1.3.1-candidate upload attempt).
+# Keep upload TestFlight-only; public review and release are handled separately
+# in App Store Connect after device QA.
+# The successful Nov 28 standard workflow uses crowe-ios-distribution with
+# CroweLogicAppStoreDist2 and CroweLogicShareAppStoreDist2 (both expire Nov 28, 2027).
+# Historical Apple side (Nov 9, 2026): Apple Distribution certificate 47AYZCBQWB (expires Nov 9, 2027)
 # and App Store profiles "Crowe Logic AppStore Codemagic" (com.crowelogic.mobile) and
 # "Crowe Logic Share AppStore Codemagic" (com.crowelogic.mobile.share), both carrying the
 # App Group group.com.crowelogic.mobile. No push entitlement is used.
@@ -37,7 +44,7 @@ workflows:
         bundle_identifier: com.crowelogic.mobile   # also fetches com.crowelogic.mobile.* (CroweShare)
       vars: &vars
         BUNDLE_ID: com.crowelogic.mobile
-        MARKETING_VERSION: 0.26.22
+        MARKETING_VERSION: 1.3.1
         XCODE_PROJECT: mobile/ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 22          # Capacitor 8 CLI needs Node 22+; matches the repo's CI
@@ -132,3 +139,46 @@ workflows:
       - *ipa
     artifacts: *artifacts
     publishing: *publishing
+
+  ios-screenshots:
+    name: iOS Screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    # No integrations and no ios_signing on purpose: nothing here talks to App
+    # Store Connect and a simulator build is unsigned. The PNGs leave the build
+    # only as artifacts, for website/store copy. There are no push triggers.
+    environment:
+      vars: *vars
+      node: 22          # same toolchain as ios-testflight
+      xcode: latest
+    cache: *cache
+    scripts:
+      - *install
+      - *bridge
+      - *web
+      - name: Build for iOS Simulator (unsigned)
+        script: |
+          set -o pipefail
+          # Debug, not Release: the screens are the bundled web assets, which
+          # are identical either way, and Debug builds noticeably faster.
+          # No version/build-number steps: a screenshot run must not consume a
+          # TestFlight build number, and the build-number step needs the App
+          # Store Connect integration this workflow deliberately omits.
+          xcodebuild build \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/simulator \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/simulator-build.log
+      - name: Capture screenshots in the simulator
+        # bash, not ./: the file's exec bit is not guaranteed to survive every
+        # path into the repo. The script documents exactly what it captures
+        # (fresh install, unpaired first run) and what it cannot honestly
+        # capture (anything behind a tap or a live cloud pairing).
+        script: bash mobile/scripts/capture-screenshots.sh
+    artifacts:
+      - screenshots/*.png
+      - screenshots/*.txt
+      - build/simulator-build.log

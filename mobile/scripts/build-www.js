@@ -73,6 +73,10 @@ const COPY = [
   ["mobile/src/native-chrome.js", "native-chrome.js"],
   ["mobile/src/share-inbox.js", "share-inbox.js"],
   ["mobile/src/connectors.js", "connectors.js"],
+  ["mobile/src/agents.js", "agents.js"],
+  ["mobile/src/sessions.js", "sessions.js"],
+  ["mobile/src/keystore.js", "keystore.js"],
+  ["mobile/src/profile.js", "profile.js"],
 ];
 
 // Assets whose query string gets the build stamp, so a reinstall over an older
@@ -82,7 +86,7 @@ const BUSTED = [
   "crowe-keyboard.js", "phone-mirror.js", "phone-mirror.css", "xterm.js", "xterm.css", "addon-fit.js",
   "rooms-web.js", "council.js", "council-ui.js", "rooms-local.js", "council.css",
   "styles.css", "look.css", "theme-bootstrap.js", "adopted-styles.js", "mobile.css", "grow-schema.js", "vault.js", "mobile-bridge.js",
-  "mark-geometry.js", "mark.js", "activity.js", "first-run.js", "messages.js", "marks.js", "renderer.js", "mobile-ui.js", "native-chrome.js", "cloud-ai.js", "speak.js", "playground.js", "share-inbox.js", "connectors.js",
+  "mark-geometry.js", "mark.js", "activity.js", "first-run.js", "messages.js", "marks.js", "renderer.js", "mobile-ui.js", "native-chrome.js", "cloud-ai.js", "speak.js", "playground.js", "share-inbox.js", "connectors.js", "agents.js", "sessions.js", "keystore.js", "profile.js",
 ];
 
 const HEAD = `  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -138,7 +142,9 @@ function buildIndex() {
   if (!cloud) throw new Error("src/cloud-ai.js no longer declares the Worker BASE this CSP must allow");
   const checkout = fs.readFileSync(path.join(__dirname, "..", "src", "mobile-bridge.js"), "utf8").match(/const CHECKOUT_URL = "(https:\/\/[^"]+)"/);
   if (!checkout) throw new Error("mobile-bridge.js must declare the checkout URL allowed by the phone CSP");
-  html = html.replace(csp, `connect-src 'self' https://*.crowelogic.com ${new URL(cloud[1]).origin} ${new URL(checkout[1]).origin};`);
+  // Native HTTPS ticket requests can succeed while the webview blocks the PTY.
+  // Permit only the cloud terminal WebSocket host, not arbitrary wss endpoints.
+  html = html.replace(csp, `connect-src 'self' https://*.crowelogic.com wss://computer.crowelogic.com ${new URL(cloud[1]).origin} ${new URL(checkout[1]).origin};`);
 
   must(html, '<meta charset="utf-8" />', "the charset meta");
   html = html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n${HEAD}`);
@@ -166,7 +172,7 @@ function buildIndex() {
   // after renderer.js rather than before it.
   must(html, '<script src="renderer.js"></script>', "the renderer script tag");
   html = html.replace('<script src="renderer.js"></script>',
-    '<script src="renderer.js"></script>\n  <script src="mobile-ui.js"></script>\n  <script src="native-chrome.js"></script>\n  <script src="cloud-ai.js"></script>\n  <script src="speak.js"></script>\n  <script src="playground.js"></script>\n  <script src="share-inbox.js"></script>\n  <script src="connectors.js"></script>');
+    '<script src="renderer.js"></script>\n  <script src="mobile-ui.js"></script>\n  <script src="native-chrome.js"></script>\n  <script src="cloud-ai.js"></script>\n  <script src="speak.js"></script>\n  <script src="playground.js"></script>\n  <script src="share-inbox.js"></script>\n  <script src="connectors.js"></script>\n  <script src="agents.js"></script>\n  <script src="sessions.js"></script>\n  <script src="keystore.js"></script>\n  <script src="profile.js"></script>');
 
   // The desktop's plan surfaces come out, the way the xterm tags do. plan.js
   // sells a subscription through Stripe, which is the app store's business on

@@ -1248,6 +1248,14 @@ function methodPaths(surface) {
   execFileSync(process.execPath, [path.join(root, "mobile", "scripts", "build-www.js")], { stdio: "pipe" });
   const built = read("mobile/www/index.html");
 
+  await check("the packaged CSP permits only the explicit cloud terminal WebSocket host", () => {
+    const policy = built.match(/connect-src\s+([^;]+)/);
+    assert(policy, "packaged connect-src missing");
+    const sources = policy[1].trim().split(/\s+/);
+    assert(sources.includes("wss://computer.crowelogic.com"), "cloud PTY WebSocket blocked by packaged CSP");
+    assert(sources.filter(s => /^wss?:/.test(s)).join(" ") === "wss://computer.crowelogic.com", "unexpected WebSocket permission");
+  });
+
   await check("the bridge loads before anything that reads it", () => {
     /* Script TAGS, not filenames anywhere in the document. Matching the bare
        name meant any prose that named a script - an HTML comment explaining

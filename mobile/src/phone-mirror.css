@@ -1,9 +1,9 @@
 /* The phone terminal: one dark instrument surface from the host list to the
    keys, gold for what acts, green for what is live, rust for what stops. */
-.phone-mirror{--mt-bg:#0b0e12;--mt-raise:#141920;--mt-key:#1d232c;--mt-key-fn:#151a21;--mt-line:rgba(255,255,255,.08);--mt-ink:#eceae4;--mt-dim:rgba(236,234,228,.58);--mt-gold:var(--gold,#d2ad62);--mt-live:#4fae7b;--mt-stop:#db7c66;
+.phone-mirror{--mt-bg:#121212;--mt-raise:#191919;--mt-key:#2b2a28;--mt-key-fn:#161616;--mt-line:rgba(244,240,231,.10);--mt-ink:#f4f0e7;--mt-dim:#89837a;--mt-gold:var(--gold,#d0b471);--mt-live:#4fae7b;--mt-stop:#db7c66;
   display:flex;flex-direction:column;width:100%;height:100%;min-height:0;min-width:0;color:var(--mt-ink);font-family:Inter,sans-serif;background:var(--mt-bg);isolation:isolate}
 .phone-mirror [hidden]{display:none!important}
-.phone-mirror button{font:500 14px Inter,sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--mt-line);border-radius:12px;background:var(--mt-raise);color:var(--mt-ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.phone-mirror button{font:500 14px Inter,sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-raise);color:var(--mt-ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .phone-mirror button:focus-visible,.phone-mirror textarea:focus-visible{outline:2px solid var(--mt-gold);outline-offset:2px}
 .phone-mirror button:disabled{opacity:.45}
 .mirror-status,.mirror-save-state,.mirror-review-label,[data-owner]{font-size:12px;color:var(--mt-dim);overflow-wrap:anywhere}
@@ -14,7 +14,7 @@
 .mirror-heading h1{margin:4px 0 0;font:500 28px/1.15 Fraunces,serif;letter-spacing:-.02em}
 .mirror-eyebrow{display:block;margin:0;font:500 12px/1.4 Inter,sans-serif;letter-spacing:.03em;color:var(--mt-dim)}
 .phone-mirror .mirror-heading button{background:none;border:0;color:var(--mt-gold)}
-.mirror-host{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--mt-line);border-top-color:rgba(255,255,255,.16);border-radius:16px;background:linear-gradient(145deg,#1b222c,#11151b 72%);box-shadow:0 8px 24px rgba(8,10,13,.28),0 1px 0 rgba(255,255,255,.04) inset}
+.mirror-host{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--mt-line);border-top-color:rgba(255,255,255,.16);border-radius:8px;background:var(--mt-raise);}
 .mirror-host-row{display:flex;align-items:center;gap:12px}
 .mirror-host-text{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mirror-host-text b{font:600 17px Inter,sans-serif;overflow-wrap:anywhere}
@@ -24,16 +24,16 @@
 .phone-mirror .mirror-open{width:100%;min-height:48px;background:rgba(210,173,98,.08);border-color:rgba(210,173,98,.45);color:var(--mt-gold);font-weight:600}
 .phone-mirror .mirror-open:active{background:rgba(210,173,98,.18)}
 .mirror-open span{margin-right:8px;font-size:20px;font-weight:400}
-.mirror-grant{margin:0;padding:10px 12px;border:1px solid var(--mt-gold);border-radius:10px;font-size:13px;line-height:1.45;color:var(--mt-ink)}
+.mirror-grant{margin:0;padding:10px 12px;border:1px solid var(--mt-gold);border-radius:8px;font-size:13px;line-height:1.45;color:var(--mt-ink)}
 .mirror-list-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:-12px}
 .mirror-label{margin:0;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mt-dim)}
 .mirror-count{font:400 12px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--mt-dim);white-space:nowrap}
-.mirror-sessions{display:flex;flex-direction:column;border:1px solid var(--mt-line);border-radius:16px;overflow:hidden;background:var(--mt-raise)}
+.mirror-sessions{display:flex;flex-direction:column;border:1px solid var(--mt-line);border-radius:8px;overflow:hidden;background:var(--mt-raise)}
 .phone-mirror .mirror-session{display:flex;align-items:center;gap:12px;width:100%;min-height:96px;padding:16px;border:0;border-bottom:1px solid var(--mt-line);border-radius:0;background:none;text-align:left}
 .mirror-sessions>[role=listitem]:last-child .mirror-session{border-bottom:0}
 .phone-mirror .mirror-session:active{background:rgba(255,255,255,.04)}
 .phone-mirror .mirror-session:focus-visible{outline-offset:-3px}
-.mirror-session-glyph{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#0b0e12;border:1px solid var(--mt-line);border-top-color:rgba(255,255,255,.14);color:var(--mt-gold);font:500 12px 'JetBrains Mono',monospace}
+.mirror-session-glyph{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;background:var(--mt-bg);border:1px solid var(--mt-line);border-top-color:rgba(255,255,255,.14);color:var(--mt-gold);font:500 12px 'JetBrains Mono',monospace}
 .mirror-session.is-engine .mirror-session-glyph{color:var(--mt-live);font-size:16px}
 .mirror-session-glyph.live{animation:mt-pulse 1.6s ease-in-out infinite}
 @keyframes mt-pulse{50%{opacity:.6}}
@@ -51,7 +51,7 @@
 
 /* ── Terminal ── */
 .mirror-term{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--mt-bg);color:var(--mt-ink)}
-.mirror-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#11151b;border-bottom:1px solid var(--mt-line);flex:none}
+.mirror-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#161616;border-bottom:1px solid var(--mt-line);flex:none}
 .mirror-identity{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
 .mirror-identity .mirror-eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mirror-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -72,7 +72,7 @@
 .mirror-terminal-panel{display:flex;flex-direction:column;flex:1;min-height:0}
 .mirror-screen-scroll{flex:1;min-height:64px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mirror-screen{padding:8px;min-height:100%;box-sizing:border-box}
-.mirror-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px;border-top:1px solid var(--mt-line);background:#11151b;flex:none;min-height:40px}
+.mirror-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px;border-top:1px solid var(--mt-line);background:#161616;flex:none;min-height:40px}
 .mirror-controls [data-owner]{line-height:1.5;min-width:0}
 .mirror-controls [data-owner]{color:var(--mt-dim)}
 .phone-mirror .mirror-controls button{min-height:44px;padding:8px 12px;border-color:var(--mt-gold);background:none;color:var(--mt-gold);flex:none}
@@ -85,7 +85,7 @@
 .mirror-editor-heading p:not(.mirror-eyebrow){margin:0;color:var(--muted);font:400 14px/1.6 Inter,sans-serif;max-width:36ch}
 .mirror-editor .mirror-eyebrow,.mirror-editor .mirror-count{color:var(--muted)}
 .mirror-draft-label{display:block;font:500 12px/1.5 Inter,sans-serif}
-.mirror-draft-label textarea{display:block;width:100%;box-sizing:border-box;min-height:200px;margin:8px 0 12px;resize:vertical;padding:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;font:400 16px/1.6 Inter,sans-serif;caret-color:var(--gold-text)}
+.mirror-draft-label textarea{display:block;width:100%;box-sizing:border-box;min-height:200px;margin:8px 0 12px;resize:vertical;padding:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:400 16px/1.6 Inter,sans-serif;caret-color:var(--gold-text)}
 .mirror-draft-label textarea::placeholder{color:var(--muted);opacity:1}
 .mirror-draft-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;line-height:1.5}
 .mirror-draft-meta .mirror-save-state{max-width:28ch}
@@ -93,13 +93,13 @@
 .mirror-draft-actions{display:flex;gap:8px}
 .mirror-draft-actions button{flex:1;min-width:0}
 .mirror-term section[data-panel] [data-review],.mirror-term section[data-panel] [data-return]{background:var(--ink);color:var(--cream);border-color:var(--ink);font-weight:500;min-height:48px}
-.mirror-review-card{margin-bottom:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.mirror-review-card{margin-bottom:16px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .mirror-review-card.is-local{border-left:3px solid var(--gold-text)}
 .mirror-review-label{font-weight:500}
 .phone-mirror .mirror-review-card pre{margin:12px 0 0;padding:0;white-space:pre-wrap;overflow-wrap:anywhere;background:none;color:var(--ink);font:400 14px/1.65 'JetBrains Mono',monospace}
 .phone-mirror [data-return]{width:100%}
 .mirror-review-actions p{margin:8px 0 0;font:400 12px/1.5 Inter,sans-serif}
-.phone-mirror [data-conflict]{margin:16px 0;padding:16px;border:1px solid var(--gold-text);border-radius:12px;font:400 14px/1.5 Inter,sans-serif}
+.phone-mirror [data-conflict]{margin:16px 0;padding:16px;border:1px solid var(--gold-text);border-radius:8px;font:400 14px/1.5 Inter,sans-serif}
 .phone-mirror [data-conflict] p{margin:0 0 12px}
 .mirror-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;font:400 12px/1.5 Inter,sans-serif;background:#24221b;color:var(--mt-ink);border-bottom:1px solid rgba(210,173,98,.35);flex:none}
 .mirror-notice span{min-width:0;overflow-wrap:anywhere}
@@ -112,17 +112,17 @@
 .phone-mirror [data-paste-type]{color:var(--mt-gold);border-color:var(--mt-gold)}
 
 /* ── The Crowe Logic keyboard ── */
-.mirror-keys{flex:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--mt-line);background:#0f1318}
+.mirror-keys{flex:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--mt-line);background:var(--mt-bg)}
 .crowe-kb{display:flex;flex-direction:column;gap:7px;padding:6px 4px calc(6px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .ck-row{display:flex;gap:5px;justify-content:center}
 .ck-inset{padding:0 5%}
-.phone-mirror .ck-key{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;border-radius:8px;background:var(--mt-key);color:var(--mt-ink);font:400 19px Inter,sans-serif;box-shadow:0 1px 0 rgba(8,10,13,.55),0 1px 0 rgba(255,255,255,.06) inset;display:grid;place-items:center;position:relative}
+.phone-mirror .ck-key{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;border-radius:8px;background:var(--mt-key);color:var(--mt-ink);font:400 19px Inter,sans-serif;display:grid;place-items:center;position:relative}
 .phone-mirror .ck-key svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .phone-mirror .ck-shift svg{fill:none}
 .phone-mirror .ck-lock svg,.phone-mirror .ck-shift[aria-pressed=true] svg{fill:var(--mt-gold);stroke:var(--mt-gold)}
-.phone-mirror .ck-key.down{background:#323a46}
+.phone-mirror .ck-key.down{background:#3a3835}
 /* The key a thumb is on rises above it, as on the phone's own keyboard. */
-.phone-mirror .ck-char.down::after{content:attr(data-label);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);min-width:44px;padding:6px 8px;border-radius:8px;background:#323a46;color:var(--mt-ink);font:500 24px Inter,sans-serif;box-shadow:0 6px 18px rgba(8,10,13,.45);pointer-events:none;z-index:2}
+.phone-mirror .ck-char.down::after{content:attr(data-label);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);min-width:44px;padding:6px 8px;border-radius:8px;background:#3a3835;color:var(--mt-ink);font:500 24px Inter,sans-serif;pointer-events:none;z-index:2}
 .phone-mirror .ck-fn{flex:1.35 1 0;background:var(--mt-key-fn);color:var(--mt-dim);font-size:14px}
 .phone-mirror .ck-term .ck-key{min-height:40px;background:transparent;box-shadow:none;border:1px solid var(--mt-line);color:var(--mt-ink);font:500 12px 'JetBrains Mono',monospace}
 .phone-mirror .ck-term .ck-on,.phone-mirror .ck-mic.ck-on{background:var(--mt-gold);border-color:var(--mt-gold);color:#14110c}
@@ -135,7 +135,7 @@
 .crowe-kb.ctrl .ck-char{color:var(--mt-gold)}
 .ck-strip{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 2px 0;scrollbar-width:none;min-height:34px}
 .ck-strip::-webkit-scrollbar{display:none}
-.phone-mirror .ck-chip{flex:none;min-height:32px;padding:4px 12px;border-radius:16px;border:1px solid var(--mt-line);background:var(--mt-raise);color:var(--mt-ink);font:500 13px 'JetBrains Mono',monospace;white-space:nowrap}
+.phone-mirror .ck-chip{flex:none;min-height:32px;padding:4px 12px;border-radius:8px;border:1px solid var(--mt-line);background:var(--mt-raise);color:var(--mt-ink);font:500 13px 'JetBrains Mono',monospace;white-space:nowrap}
 .phone-mirror .ck-chip-quiet{font-family:Inter,sans-serif;color:var(--mt-gold)}
 .phone-mirror .ck-chip-go{background:var(--mt-gold);border-color:var(--mt-gold);color:#14110c;font-family:Inter,sans-serif}
 .ck-voice{gap:8px;padding:0 4px}
@@ -161,3 +161,193 @@
   .crowe-kb{padding-bottom:4px}
 }
 @media (prefers-reduced-motion:reduce){.ck-voice-dot.on,.mirror-session-glyph.live{animation:none}.phone-mirror button{transition:none}}
+
+/* Release 1.3: compact terminal chrome on the app's own brand tokens
+   (Ink #121212, Carbon #191919, Panel #161616, Bone #F4F0E7, Brass) —
+   no blue-slate: the terminal is the same instrument as the app around it. */
+.phone-mirror{--mt-bg:#121212;--mt-raise:#191919;--mt-key:#2b2a28;--mt-key-fn:#161616;--mt-line:rgba(244,240,231,.13);--mt-dim:#a39d93;--mt-live:#74c99a;--mt-stop:#f29b86}
+.mirror-hosts{gap:18px;padding-top:20px}
+.mirror-host{background:var(--mt-raise);border-radius:8px;box-shadow:none}
+.mirror-heading h1{font-size:27px}
+.mirror-bar,.mirror-controls{background:var(--mt-raise)}
+.mirror-toolbar{background:var(--mt-bg)}
+.mirror-screen-scroll{background:#121212}
+.mirror-controls{gap:8px;justify-content:flex-start;min-height:44px}
+.mirror-controls [data-owner]{flex:1}
+.mirror-connection{display:inline-flex;align-items:center;gap:5px;flex:none;color:var(--mt-dim);font:600 11px/1.4 Inter,sans-serif;white-space:nowrap}
+.mirror-connection::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.phone-mirror[data-connection=online] .mirror-connection{color:var(--mt-live)}
+.phone-mirror[data-connection=reconnecting] .mirror-connection{color:var(--mt-gold)}
+.mirror-keys{max-height:48%;background:#161616}
+.phone-mirror .ck-key{border-radius:7px}
+.phone-mirror .mirror-open{background:var(--mt-gold);color:#16130d;border-color:var(--mt-gold)}
+@media (orientation:landscape) and (max-height:480px){.mirror-keys{max-height:none}}
+
+/* Agents on the cloud computer (agents.js): the coworker card under the host
+   card — same surface, same rules, gold for what acts. */
+.mirror-agents{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-raise)}
+.mirror-agents-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mirror-agents-title{margin:2px 0 0;font:600 20px Fraunces,serif;color:var(--mt-ink)}
+.mirror-agents-status{margin:0;font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-agents-list{display:flex;flex-direction:column}
+.mirror-agents-row{padding:12px 0;border-top:1px solid var(--mt-line)}
+.mirror-agents-row:first-child{border-top:0;padding-top:0}
+.mirror-agents-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mirror-agents-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mirror-agents-id b{font:600 15px Inter,sans-serif;color:var(--mt-ink)}
+.mirror-agents-id span{font:400 13px/1.45 Inter,sans-serif;color:var(--mt-dim)}
+.mirror-agents-pill{flex:none;font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mt-dim);border:1px solid var(--mt-line);border-radius:8px;padding:4px 8px}
+.mirror-agents-pill.is-ready{color:var(--mt-live);border-color:var(--mt-line)}
+.mirror-agents-ask{margin-top:10px;min-height:40px;padding:0 16px;border:1px solid var(--mt-gold);border-radius:8px;background:transparent;color:var(--mt-gold);font:600 14px Inter,sans-serif}
+.mirror-agents-open{display:block;margin-top:8px;font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-agents-open code{font:500 13px "JetBrains Mono",monospace;color:var(--mt-ink)}
+.mirror-agents-form{margin-top:12px}
+.mirror-agents-form label{display:flex;flex-direction:column;gap:6px;font:600 12px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-agents-form textarea{border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 14px/1.5 Inter,sans-serif;padding:10px 12px;resize:vertical}
+.mirror-agents-actions{display:flex;align-items:center;gap:12px;margin-top:10px}
+.mirror-agents-run{min-height:40px;padding:0 18px;border:1px solid var(--mt-gold);border-radius:8px;background:var(--mt-gold);color:#121212;font:600 14px Inter,sans-serif}
+.mirror-agents-run:disabled{opacity:.5}
+.mirror-agents-note{font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-agents-out{margin:12px 0 0;padding:12px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 12px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+.mirror-agents-foot{margin:0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+.mirror-ledger{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-raise)}
+.mirror-ledger-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mirror-ledger-title{margin:2px 0 0;font:600 20px Fraunces,serif;color:var(--mt-ink)}
+.mirror-ledger-status{margin:0;font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-ledger-group{margin:8px 0 4px;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-ledger-list{display:flex;flex-direction:column}
+.mirror-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--mt-line);border-radius:0;background:none;text-align:left}
+.mirror-ledger-row:first-child{border-top:0}
+.mirror-ledger-row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mirror-ledger-row-main b{font:600 15px Inter,sans-serif;color:var(--mt-ink)}
+.mirror-ledger-row-main span{font:400 12px/1.45 "JetBrains Mono",monospace;color:var(--mt-dim)}
+.mirror-ledger-pill{flex:none;font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mt-dim);border:1px solid var(--mt-line);border-radius:8px;padding:4px 8px}
+.mirror-ledger-pill.is-live{color:var(--mt-live)}
+.mirror-ledger-pill.is-error{color:var(--mt-stop)}
+.mirror-ledger-replay-box{margin-top:4px;padding-top:12px;border-top:1px solid var(--mt-line)}
+.mirror-ledger-replay-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mirror-ledger-replay-head b{font:600 15px Inter,sans-serif;color:var(--mt-ink)}
+.mirror-ledger-replay-label{margin:12px 0 4px;font:600 12px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-ledger-pre{margin:0;padding:12px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 12px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;max-height:380px;overflow:auto}
+.mirror-ledger-receipts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.mirror-ledger-receipt{margin:0;padding:8px 12px;border-left:2px solid var(--mt-gold);background:var(--mt-key-fn);font:400 13px Inter,sans-serif;color:var(--mt-ink)}
+.mirror-ledger-receipt code{font:500 13px "JetBrains Mono",monospace;color:var(--mt-gold)}
+.mirror-ledger-foot{margin:0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+.mirror-ledger-pill.is-waiting{color:var(--mt-gold);border-color:rgba(208,180,113,.45)}
+.mirror-ledger-question{margin-top:12px;padding:12px;border:1px solid rgba(208,180,113,.45);border-radius:8px;background:var(--mt-key-fn)}
+.mirror-ledger-question .mirror-ledger-replay-label{margin-top:0}
+.mirror-ledger-question-text{margin:0;font:500 15px/1.5 Inter,sans-serif;color:var(--mt-ink)}
+.mirror-ledger-ask{margin-top:14px}
+.mirror-ledger-ask label{display:flex;flex-direction:column;gap:6px;font:600 12px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-ledger-ask textarea{border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 14px/1.5 Inter,sans-serif;padding:10px 12px;resize:vertical}
+.mirror-ledger-ask-actions{display:flex;align-items:center;gap:12px;margin-top:10px}
+.mirror-ledger-send{min-height:40px;padding:0 18px;border:1px solid var(--mt-gold);border-radius:8px;background:var(--mt-gold);color:#121212;font:600 14px Inter,sans-serif}
+.mirror-ledger-send:disabled{opacity:.5}
+.mirror-ledger-note{font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-keystore{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-raise)}
+.mirror-keystore-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mirror-keystore-title{margin:2px 0 0;font:600 20px Fraunces,serif;color:var(--mt-ink)}
+.mirror-keystore-status{margin:0;font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-keystore-list{display:flex;flex-direction:column}
+.mirror-keystore-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--mt-line)}
+.mirror-keystore-row:first-child{border-top:0;padding-top:0}
+.mirror-keystore-name{font:500 14px "JetBrains Mono",monospace;color:var(--mt-ink);overflow-wrap:anywhere}
+.mirror-keystore-revoke{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--mt-line);border-radius:8px;background:transparent;color:var(--mt-dim);font:600 13px Inter,sans-serif}
+.mirror-keystore-group{margin:8px 0 4px;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-keystore-receipt{margin:0 0 6px;padding:8px 12px;border-left:2px solid var(--mt-gold);background:var(--mt-key-fn);font:400 13px/1.5 Inter,sans-serif;color:var(--mt-ink)}
+.mirror-keystore-receipt code{font:500 13px "JetBrains Mono",monospace;color:var(--mt-gold)}
+.mirror-keystore-form{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding-top:14px;border-top:1px solid var(--mt-line)}
+.mirror-keystore-ask{margin:0;font:600 14px Inter,sans-serif;color:var(--mt-ink)}
+.mirror-keystore-form label{display:flex;flex-direction:column;gap:6px;font:600 12px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-keystore-form input{border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 14px/1.5 "JetBrains Mono",monospace;padding:10px 12px}
+.mirror-keystore-scope{margin:0;font:400 12px/1.55 Inter,sans-serif;color:var(--mt-dim)}
+.mirror-keystore-actions{display:flex;align-items:center;gap:12px}
+.mirror-keystore-save{min-height:44px;padding:0 18px;border:1px solid var(--mt-gold);border-radius:8px;background:var(--mt-gold);color:#121212;font:600 14px Inter,sans-serif}
+.mirror-keystore-save:disabled{opacity:.5}
+.mirror-keystore-note{font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-keystore-foot{margin:0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+.mirror-profile{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-raise)}
+.mirror-profile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mirror-profile-title{margin:2px 0 0;font:600 20px Fraunces,serif;color:var(--mt-ink)}
+.mirror-profile-status{margin:0;font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-profile-form{display:flex;flex-direction:column;gap:10px}
+.mirror-profile-fields{display:flex;flex-direction:column;gap:10px}
+.mirror-profile-form label{display:flex;flex-direction:column;gap:6px;font:600 12px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-profile-form input{border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg);color:var(--mt-ink);font:400 14px/1.5 Inter,sans-serif;padding:10px 12px}
+.mirror-profile-group{margin:6px 0 0;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mt-dim)}
+.mirror-profile-actions{display:flex;align-items:center;gap:12px;margin-top:4px}
+.mirror-profile-save{min-height:44px;padding:0 18px;border:1px solid var(--mt-gold);border-radius:8px;background:var(--mt-gold);color:#121212;font:600 14px Inter,sans-serif}
+.mirror-profile-save:disabled{opacity:.5}
+.mirror-profile-note{font:400 13px Inter,sans-serif;color:var(--mt-dim)}
+.mirror-profile-foot{margin:0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+
+/* Design pass 1.4 (brief 2026-11-28): hierarchy and rhythm polish on the
+   same tokens. Panel #161616 is the card tone; Carbon #191919 is chrome
+   (the machine strip, bars, controls). Brass is the live indicator and
+   the one action per card; serif display type leaves the instrument
+   surfaces for the grotesque the brief specifies. Flat only, radii 8px. */
+.phone-mirror{--mt-panel:#161616}
+
+/* Home — the status board (§5.1): one 16px rhythm, denser session rows,
+   the machine's live dot in brass with the signature pulse. */
+.mirror-hosts{gap:16px;padding-top:16px}
+.mirror-host{gap:12px;padding:16px;border-top-color:var(--mt-line)}
+.mirror-list-heading{margin-bottom:-8px}
+.mirror-empty{padding:16px}
+.mirror-dot.on{background:var(--mt-gold);box-shadow:0 0 0 4px rgba(208,180,113,.18);animation:mt-pulse 1.6s ease-in-out infinite}
+.phone-mirror .mirror-session{min-height:72px;padding:14px 16px}
+.mirror-session-glyph{width:36px;height:36px;border-top-color:var(--mt-line)}
+.mirror-session-glyph.live{border-color:var(--mt-gold)}
+@media (prefers-reduced-motion:reduce){.mirror-dot.on{animation:none}}
+
+/* Type hierarchy (§4): one card-title size across every Home card,
+   set in Inter — the host name already sits at 17px/600. */
+.mirror-heading h1{font:600 24px/1.2 Inter,sans-serif;letter-spacing:-.01em}
+.mirror-agents-title,.mirror-ledger-title,.mirror-keystore-title,.mirror-profile-title{font:600 17px/1.3 Inter,sans-serif}
+
+/* Card tone (§4): the sections sit on Panel; the host card above them
+   stays Carbon, the machine strip. Inputs already step down to Ink
+   wells; receipts step up to Carbon so they read on a Panel card. */
+.mirror-agents,.mirror-ledger,.mirror-keystore,.mirror-profile{background:var(--mt-panel);padding:16px}
+.mirror-ledger-receipt,.mirror-keystore-receipt{background:var(--mt-raise);line-height:1.5}
+
+/* The ledger (§5.4): group headings ride the flex rhythm instead of
+   stacking margins on it; rows match Home's session-row type size and
+   press feedback; live reads brass, as on the machine strip. */
+.mirror-ledger-group{margin:0}
+.mirror-ledger-row{min-height:52px}
+.mirror-ledger-row-main b{font-size:14px}
+.phone-mirror .mirror-ledger-row:active{background:rgba(255,255,255,.04)}
+.mirror-ledger-row:focus-visible{outline-offset:-3px}
+.mirror-ledger-pill.is-live{color:var(--mt-gold);border-color:rgba(208,180,113,.45)}
+.mirror-ledger-replay-box{margin-top:0}
+
+/* Key store (§5.5): the add-key form is the signature sheet — its own
+   Ink well inside the Panel card, edged in brass; the ask leads. */
+.mirror-keystore-group{margin:0}
+.mirror-keystore-form{margin-top:0;padding:14px;border:1px solid rgba(208,180,113,.45);border-radius:8px;background:var(--mt-bg)}
+.mirror-keystore-ask{font-size:15px}
+
+/* Agents (§5.2): one brass action per card — Run carries it; the Ask
+   toggle goes quiet Bone so the commit action is the only accent. */
+.mirror-agents-ask{border-color:var(--mt-line);color:var(--mt-ink)}
+
+/* Profile: the group label rides the same flex rhythm as the ledger's. */
+.mirror-profile-group{margin:0}
+
+/* The watch (scope addition, brief §3/§5.2): the session view while a
+   session is live — the computer's screen for that same session. A
+   brass pulse in the Live pill (the signature motion, again), elapsed
+   time in monospace, and one honest note about the record's cadence.
+   Depth is the replay box's existing 1px rule; nothing new is raised. */
+.mirror-ledger-watchbar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.mirror-ledger-watchbar .mirror-icon{margin-left:auto}
+.mirror-watch-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--mt-gold);animation:mt-pulse 1.6s ease-in-out infinite;vertical-align:1px}
+.mirror-ledger-elapsed{font:400 12px "JetBrains Mono",monospace;color:var(--mt-dim)}
+.mirror-ledger-watch-note{margin:8px 0 0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
+@media (prefers-reduced-motion:reduce){.mirror-watch-dot{animation:none}}
+
+/* Browser sessions (1.3.1): a recorded screen in the replay — the
+   browser agent's work shown, not described. Same 1px rule and 8px
+   radius as the recorded-output block it sits beside. */
+.mirror-ledger-shot{display:block;width:100%;height:auto;margin:0;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg)}
