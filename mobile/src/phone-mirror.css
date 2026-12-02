@@ -335,3 +335,8 @@
 .mirror-ledger-elapsed{font:400 12px "JetBrains Mono",monospace;color:var(--mt-dim)}
 .mirror-ledger-watch-note{margin:8px 0 0;font:400 12px/1.5 Inter,sans-serif;color:var(--mt-dim)}
 @media (prefers-reduced-motion:reduce){.mirror-watch-dot{animation:none}}
+
+/* Browser sessions (1.3.1): a recorded screen in the replay — the
+   browser agent's work shown, not described. Same 1px rule and 8px
+   radius as the recorded-output block it sits beside. */
+.mirror-ledger-shot{display:block;width:100%;height:auto;margin:0;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg)}

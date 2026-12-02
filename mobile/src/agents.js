@@ -72,7 +72,7 @@
         : `<span class="mirror-agents-open">Open a terminal and type <code>${esc(a.bin)}</code></span>`;
     const ask = a.installed && a.mode === "run"
       ? `<div class="mirror-agents-form" data-form="${esc(a.id)}" hidden>
-           <label>Ask ${esc(a.name)}<textarea data-prompt="${esc(a.id)}" rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="What should it do in ~/persist?"></textarea></label>
+           <label>Ask ${esc(a.name)}<textarea data-prompt="${esc(a.id)}" rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="${esc(a.placeholder || "What should it do in ~/persist?")}"></textarea></label>
            <div class="mirror-agents-actions"><button type="button" class="mirror-agents-run" data-run="${esc(a.id)}">Run</button>
            <span class="mirror-agents-note" data-note="${esc(a.id)}" role="status" aria-live="polite"></span></div>
            <pre class="mirror-agents-out" data-out="${esc(a.id)}" hidden></pre>

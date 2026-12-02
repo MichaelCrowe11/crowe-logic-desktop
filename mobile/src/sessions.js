@@ -1,7 +1,9 @@
 /* Sessions on the cloud computer: the work ledger and the replay.
  *
- * The computer records every session — an agent ask from the chat side and
- * a terminal session from the code side — into one backend store
+ * The computer records every session — an agent ask from the chat side,
+ * a terminal session from the code side, and a browser session (whose
+ * record carries the screens it saw, rendered here as images) — into
+ * one backend store
  * (POST /v1/sessions for the unified list, POST /v1/sessions/get for one
  * session's full record). This section is the phone's view of that store:
  * sessions grouped the way the owner thinks about them (running first,
@@ -81,7 +83,7 @@
       : `<span class="mirror-ledger-pill">Done${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
 
   function row(s) {
-    const kind = s.kind === "terminal" ? "Terminal" : "Agent";
+    const kind = s.kind === "terminal" ? "Terminal" : s.kind === "browser" ? "Browser" : "Agent";
     const meta = [
       when(s.startedAt),
       s.status === "open" ? "still open" : dur(s.startedAt, s.endedAt),
@@ -170,6 +172,9 @@
       body = `<p class="mirror-ledger-replay-label">Recorded output, from the top</p><pre class="mirror-ledger-pre" data-watch-pre>${esc(text.trim() || "(no output recorded)")}</pre>`;
     } else {
       body = events.map((e) => {
+        if (e && e.type === "screenshot" && typeof e.image_base64 === "string" && /^[A-Za-z0-9+/=]+$/.test(e.image_base64)) {
+          return `<p class="mirror-ledger-replay-label">Screen · ${esc(when(e.at || e.ts))}</p><img class="mirror-ledger-shot" alt="Screen recorded by this session" src="data:image/jpeg;base64,${e.image_base64}">`;
+        }
         const label = e.dir === "in" ? "Asked" : e.dir === "err" ? "Error output" : "Output";
         const data = String(e.data || "").trim();
         if (!data && e.dir === "err") return "";

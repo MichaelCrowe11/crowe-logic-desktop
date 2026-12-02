@@ -274,6 +274,7 @@
     const cfg = await window.crowe.getConfig().catch(() => null);
     const paired = Boolean(cfg?.remote?.configured);
     const cloudPaired = paired && Boolean(cfg?.remote?.cloud);
+    if (!paired) void ensureCloudComputer();
     const sessions = window.crowe?.sessions?.list ? await window.crowe.sessions.list().catch(() => []) : [];
     const hour = new Date().getHours();
     const greeting = hour < 5 ? "Working late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -292,11 +293,11 @@
       '</section>',
       '<section class="m-h-group" id="m-gates" aria-label="Authority gates" aria-live="polite"></section>',
       `<section class="m-h-group" aria-label="Your computer"><h2 class="m-h-label">Your computer</h2><div class="m-h-card">`,
-      `<div class="m-h-status"><i class="m-h-dot${paired ? " on" : ""}" aria-hidden="true"></i><div><b>${cloudPaired ? "Crowe cloud computer" : paired ? "Paired" : "Not paired"}</b><span>${cloudPaired ? "Your private Linux machine. It wakes when you use it; files in ~/persist are kept." : paired ? "Reachable while it is awake and on your private Tailscale network." : "Chat works without it. Pair to read files and run commands on your own computer. It has to be awake and on your private Tailscale network."}</span></div></div>`,
+      `<div class="m-h-status"><i class="m-h-dot${paired ? " on" : ""}" aria-hidden="true"></i><div><b>${cloudPaired ? "Crowe cloud computer" : paired ? "Paired" : "Not paired"}</b><span>${cloudPaired ? "Your private Linux machine. It wakes when you use it; files in ~/persist are kept." : paired ? "Reachable while it is awake and on your private Tailscale network." : "Sign in with Crowe ID and your cloud computer connects on its own — files, terminal, and agents, no setup. Chat works either way."}</span></div></div>`,
       paired ? homeMode() : '',
       paired ? `<button type="button" class="primary m-h-cta" id="m-home-mirror">${cloudPaired ? "Cloud terminal" : "Shared terminal and drafts"}</button>` : '',
       `<button type="button" class="${paired ? "ghost" : "primary"} m-h-cta" id="m-home-pair">${paired ? "Connection settings" : "Pair computer"}</button>`,
-      '<details class="m-h-more"><summary>How pairing works</summary><p>Turn on Phone companion in Crowe Logic on your computer. Both devices need the same private Tailscale network, and the computer has to be awake. Open Shared terminal to watch a desktop session, take control, or edit its Control+G draft. The desktop app must stay running. Drafts return to the prompt for you to submit. File tools and commands have activity receipts; terminal keystrokes and draft contents are not logged.</p></details>',
+      '<details class="m-h-more"><summary>How pairing works</summary><p>Your Crowe cloud computer pairs itself: signed in, it is connected — it sleeps when idle, wakes when you use it, and ~/persist keeps your files. For a desktop, turn on Phone companion in Crowe Logic on your computer. Both devices need the same private Tailscale network, and the computer has to be awake. Open Shared terminal to watch a desktop session, take control, or edit its Control+G draft. The desktop app must stay running. Drafts return to the prompt for you to submit. File tools and commands have activity receipts; terminal keystrokes and draft contents are not logged.</p></details>',
       '</div></section>',
       paired ? '<section class="m-h-group" id="m-activity" aria-live="polite"><h2>Activity on your computer</h2><p class="m-home-empty">Checking&hellip;</p></section>' : '',
       sessions.length ? '<section class="m-h-group"><h2 class="m-h-label">Recent</h2><div class="m-h-card m-h-list">' + sessions.slice(0, 4).map((x) => `<button type="button" class="m-sess" data-session="${esc(x.id)}"><span>${esc(x.name || x.title || "Untitled")}</span><i class="m-chev" aria-hidden="true"></i></button>`).join("") + '</div></section>' : '',
@@ -1028,7 +1029,7 @@
   remoteSection.className = "key-manager";
   remoteSection.innerHTML = [
     '<div class="settings-section-head"><div><b>Remote machine</b>',
-    "<span>A machine this phone may drive. Use your Crowe cloud computer (a private Linux machine for your Crowe ID, Pro plan and up), or on your desktop open Crowe Logic → Settings → Phone companion and scan the code, or enter its tailnet address by hand. ",
+    "<span>A machine this phone may drive. Your Crowe cloud computer — a private Linux machine for your Crowe ID, Pro plan and up — connects on its own when you're signed in; there is nothing to set up. To drive one of your desktops instead, open Crowe Logic → Settings → Phone companion on it and scan the code, or enter its tailnet address by hand. ",
     "Traffic stays inside your own Tailscale network, and the tier in the composer still decides: Read reads files, Edit writes them, Execute runs commands.</span></div>",
     '<span id="m-remote-state" class="badge">Not paired</span></div>',
     // The example is a MagicDNS name on the companion's port, deliberately:
@@ -1043,7 +1044,7 @@
     '<label>Address <input id="m-remote-url" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://mac.tail1234.ts.net:8787" /></label>',
     '<label>Token <input id="m-remote-token" type="password" placeholder="paste to update; blank keeps current" /></label>',
     '<button id="m-remote-pair" class="ghost sm" type="button">Pair and test</button>',
-    '<button id="m-cloud-pair" class="ghost sm" type="button">Use Crowe cloud computer</button>',
+    '<button id="m-cloud-pair" class="ghost sm" type="button">Reconnect cloud computer</button>',
     '<button id="m-cloud-unpair" class="ghost sm" type="button" hidden>Disconnect cloud computer</button>',
   ].join("");
   const tokenRow = $("cfg-token") && $("cfg-token").closest("label");
@@ -1439,6 +1440,29 @@
   syncPaired();
   window.addEventListener("crowe:remote", syncPaired);
 
+  /* The cloud computer is native: a signed-in phone pairs with it on its
+     own — no trip to Settings, no button to find. Settings keeps the
+     repair path (reconnect, disconnect) and the manual alternative (a
+     desktop on Tailscale). Attempts are throttled to once a minute while
+     nothing is paired; signed out, the bridge short-circuits before any
+     network call; a plan refusal is remembered for the session so the
+     app does not keep knocking; and an explicit Disconnect is a durable
+     opt-out (localStorage), cleared by any manual pairing. */
+  async function ensureCloudComputer() {
+    if (ensureCloudComputer.trying || ensureCloudComputer.refused) return;
+    try { if (localStorage.getItem("crowe-cloud-autopair-off")) return; } catch { /* storage refused; the session still gets its attempt */ }
+    if (Date.now() - (ensureCloudComputer.at || 0) < 60000) return;
+    ensureCloudComputer.at = Date.now();
+    ensureCloudComputer.trying = true;
+    try {
+      const cfg = await window.crowe.getConfig();
+      if (cfg && cfg.remote && cfg.remote.configured) return;
+      const r = await window.crowe.remote.pairCloud();
+      if (r && r.upgrade) ensureCloudComputer.refused = true;
+    } catch { /* the next render or launch tries again */ }
+    finally { ensureCloudComputer.trying = false; }
+  }
+
   const remoteBadge = () => document.getElementById("m-remote-state");
   function paintRemote(s) {
     const badge = remoteBadge();
@@ -1456,6 +1480,7 @@
       const url = document.getElementById("m-remote-url");
       if (url && cfg && cfg.remote && cfg.remote.host) url.value = cfg.remote.host;
       if (cfg && cfg.remote && cfg.remote.configured) paintRemote(await window.crowe.remote.status());
+      else await ensureCloudComputer();
     } catch { /* settings can open before the bridge has read its config */ }
   })();
   const pairBtn = document.getElementById("m-remote-pair");
@@ -1467,6 +1492,7 @@
       if (badge) badge.textContent = "Checking";
       pairBtn.disabled = true;
       try {
+        try { localStorage.removeItem("crowe-cloud-autopair-off"); } catch { /* nothing stored */ }
         const r = await window.crowe.remote.pair({ url: (urlEl && urlEl.value) || "", token: (tokEl && tokEl.value) || "" });
         if (tokEl) tokEl.value = "";              // never leave a credential sitting in the field
         if (r && r.error) { if (badge) badge.textContent = r.error; return; }
@@ -1485,6 +1511,8 @@
       if (badge) badge.textContent = "Setting up";
       cloudBtn.disabled = true;
       try {
+        try { localStorage.removeItem("crowe-cloud-autopair-off"); } catch { /* nothing stored */ }
+        ensureCloudComputer.refused = false; ensureCloudComputer.at = 0;
         const r = await window.crowe.remote.pairCloud();
         if (r && r.error) { if (badge) badge.textContent = r.error; return; }
         const urlEl = document.getElementById("m-remote-url");
@@ -1500,6 +1528,8 @@
       cloudOff.disabled = true;
       try {
         await window.crowe.remote.unpairCloud();
+        try { localStorage.setItem("crowe-cloud-autopair-off", "1"); } catch { /* storage refused; the session flag still holds */ }
+        ensureCloudComputer.refused = true;
         const urlEl = document.getElementById("m-remote-url");
         if (urlEl) urlEl.value = "";
         paintRemote({ configured: false });
