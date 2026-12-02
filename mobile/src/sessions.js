@@ -14,14 +14,18 @@
  * running session's record to the store as it works (about once a minute
  * while output flows), so the watch tails that same record — polling
  * /v1/sessions/get and re-rendering as events land — until the session
- * closes, when the view becomes the finished record. One-shot agent runs
- * are recorded whole, only when they finish, so there is nothing in the
- * store to tail while one runs; they arrive here as finished records.
+ * closes, when the view becomes the finished record. Agent runs are
+ * working sessions now: they execute detached on the computer and their
+ * steps land in the record as they happen, so an agent session watches
+ * exactly the way a terminal one does.
  *
- * The backend records no "waiting on approval" session state, so the
- * ledger shows the two groups its data honestly supports — Running and
- * Done — and says nothing it cannot back. A group for waiting sessions
- * belongs here the day the backend grows that state.
+ * Agent sessions carry a state the terminal ones do not: running,
+ * waiting (the agent asked a question and is paused for the answer),
+ * done, failed, stopped. The ledger groups Waiting on you first, then
+ * Running, then Done. The session view answers a waiting question,
+ * continues a finished agent session with a follow-up ask, and can stop
+ * a running one — all through the same run route, naming the session;
+ * the computer resolves which agent the session belongs to.
  *
  * Shape follows agents.js: one self-contained file, drawn only when the
  * paired machine is the cloud computer, mounted into the mirror's hosts
@@ -69,24 +73,33 @@
       '<p class="mirror-ledger-status" data-ledger-status role="status" aria-live="polite">Reading the computer\u2019s session record\u2026</p>',
       '<div data-ledger-groups></div>',
       '<div data-ledger-replay></div>',
-      '<p class="mirror-ledger-foot">Every session is recorded on the computer — chat asks and terminal work in one ledger. A running session opens as a live watch on that record; a finished one replays from the top. Saved key values are redacted out of the record before it is stored.</p>',
+      '<p class="mirror-ledger-foot">Every session is recorded on the computer — chat asks and terminal work in one ledger. A running session opens as a live watch on that record; a finished agent session takes follow-ups in the same session. Saved key values are redacted out of the record before it is stored.</p>',
     ].join("");
     el.querySelector("[data-ledger-refresh]").addEventListener("click", () => load(el));
     return el;
   }
 
-  const stateOf = (s) => (s.status === "open" ? "running" : "done");
-  const chipOf = (s) => s.status === "open"
-    ? '<span class="mirror-ledger-pill is-live">Running</span>'
-    : s.status === "error"
-      ? '<span class="mirror-ledger-pill is-error">Error</span>'
-      : `<span class="mirror-ledger-pill">Done${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
+  const stateOf = (s) => {
+    if (s.state) return s.state; // running | waiting | done | failed | stopped (agent sessions)
+    if (s.status === "open") return "running";
+    if (s.status === "waiting") return "waiting";
+    return "done";
+  };
+  const chipOf = (s) => {
+    const st = stateOf(s);
+    if (st === "running") return '<span class="mirror-ledger-pill is-live">Running</span>';
+    if (st === "waiting") return '<span class="mirror-ledger-pill is-waiting">Waiting on you</span>';
+    if (st === "stopped") return '<span class="mirror-ledger-pill">Stopped</span>';
+    if (st === "failed" || s.status === "error") return '<span class="mirror-ledger-pill is-error">Error</span>';
+    return `<span class="mirror-ledger-pill">Done${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
+  };
 
   function row(s) {
-    const kind = s.kind === "terminal" ? "Terminal" : s.kind === "browser" ? "Browser" : "Agent";
+    const kind = s.kind === "terminal" ? "Terminal" : (s.kind === "browser" || s.agent === "browser") ? "Browser" : "Agent";
+    const st = stateOf(s);
     const meta = [
       when(s.startedAt),
-      s.status === "open" ? "still open" : dur(s.startedAt, s.endedAt),
+      st === "waiting" ? "paused for your answer" : st === "running" ? "still open" : dur(s.startedAt, s.endedAt),
       `${s.events || 0} events`,
     ].filter(Boolean).join(" · ");
     return `<button type="button" class="mirror-ledger-row" data-ledger-open="${esc(s.id)}">
@@ -112,12 +125,17 @@
       groups.innerHTML = "";
       return;
     }
+    const waiting = all.filter((s) => stateOf(s) === "waiting");
     const running = all.filter((s) => stateOf(s) === "running");
-    const done = all.filter((s) => stateOf(s) === "done");
-    status.textContent = running.length ? `${running.length} running · ${done.length} done. Tap a running session to watch the computer work.` : `${done.length} recorded session${done.length === 1 ? "" : "s"}.`;
+    const done = all.filter((s) => { const st = stateOf(s); return st !== "waiting" && st !== "running"; });
+    const parts = [];
+    if (waiting.length) parts.push(`${waiting.length} waiting on you`);
+    if (running.length) parts.push(`${running.length} running`);
+    parts.push(`${done.length} done`);
+    status.textContent = parts.join(" · ") + (running.length || waiting.length ? ". Tap a session to open it — a running one watches live." : ".");
     const group = (label, list) => list.length
       ? `<p class="mirror-ledger-group">${esc(label)}</p><div class="mirror-ledger-list">${list.map(row).join("")}</div>` : "";
-    groups.innerHTML = group("Running", running) + group("Done", done);
+    groups.innerHTML = group("Waiting on you", waiting) + group("Running", running) + group("Done", done);
     groups.querySelectorAll("[data-ledger-open]").forEach((btn) =>
       btn.addEventListener("click", () => replay(el, btn.dataset.ledgerOpen)));
   }
@@ -154,8 +172,11 @@
   }
 
   function chipFor(s) {
-    if (s.status === "open") return '<span class="mirror-ledger-pill is-live"><span class="mirror-watch-dot" aria-hidden="true"></span>Live</span>';
-    if (s.status === "error") return '<span class="mirror-ledger-pill is-error">Error</span>';
+    const st = stateOf(s);
+    if (st === "running") return '<span class="mirror-ledger-pill is-live"><span class="mirror-watch-dot" aria-hidden="true"></span>Live</span>';
+    if (st === "waiting") return '<span class="mirror-ledger-pill is-waiting">Waiting on you</span>';
+    if (st === "stopped") return '<span class="mirror-ledger-pill">Stopped</span>';
+    if (st === "failed" || s.status === "error") return '<span class="mirror-ledger-pill is-error">Error</span>';
     const label = s.status === "done" ? "Done" : (s.status || "Done");
     return `<span class="mirror-ledger-pill">${esc(label)}${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
   }
@@ -184,6 +205,11 @@
     return `${s.truncated ? '<p class="mirror-ledger-status">The oldest part of this record was trimmed to fit the store; what follows is what the computer kept.</p>' : ""}${receiptsHtml}${body}`;
   }
 
+  /* One render path for every state of a session: show() draws the
+     record and arms the timers the state calls for — the elapsed ticker
+     and the tail poll while running or waiting, nothing once settled.
+     Actions (answer, follow-up, stop run) post, refetch, and show()
+     again, so the view always reflects the computer's record. */
   async function replay(el, id) {
     stopWatch();
     const epoch = watchEpoch;
@@ -195,71 +221,117 @@
         return r && !r.error && r.data ? r.data.session : null;
       } catch { return null; }
     };
-    const s = await fetchSession();
+    const first = await fetchSession();
     if (epoch !== watchEpoch) return;
-    if (!s) {
+    if (!first) {
       box.innerHTML = '<p class="mirror-ledger-status">That session\u2019s record did not come back.</p>';
       return;
     }
-    const live = s.status === "open";
-    box.innerHTML = `<div class="mirror-ledger-replay-box">
-      <div class="mirror-ledger-replay-head"><b>${esc(s.name || s.id)}</b>
-      <button type="button" class="mirror-icon" data-ledger-close>Close</button></div>
-      <div class="mirror-ledger-watchbar">${chipFor(s)}${live ? '<span class="mirror-ledger-elapsed" data-watch-elapsed></span><button type="button" class="mirror-icon" data-watch-stop>Stop watching</button>' : ""}</div>
-      ${live ? '<p class="mirror-ledger-watch-note" data-watch-note>Watching the computer\u2019s session record — new work appears as the computer writes it, about once a minute while output flows.</p>' : ""}
-      <div data-watch-body>${renderBody(s)}</div></div>`;
-    box.querySelector("[data-ledger-close]").addEventListener("click", () => { stopWatch(); box.innerHTML = ""; });
-    box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    if (!live) return;
 
-    const stopBtn = box.querySelector("[data-watch-stop]");
-    if (stopBtn) stopBtn.addEventListener("click", () => {
-      stopWatch();
-      const note = box.querySelector("[data-watch-note]");
-      if (note) note.textContent = "Watch stopped — this is the record as it stands. Reopen the session to watch again.";
-      stopBtn.remove();
-    });
-    const elapsedEl = box.querySelector("[data-watch-elapsed]");
-    const tickElapsed = () => {
-      if (elapsedEl && s.startedAt) elapsedEl.textContent = `running ${dur(s.startedAt, new Date().toISOString())}`;
-    };
-    tickElapsed();
-    watchTimers.push(setInterval(() => { if (epoch === watchEpoch) tickElapsed(); }, 1000));
+    const agentLike = (x) => x.kind === "agent" || x.kind === "browser" || Boolean(x.agent);
 
-    let seen = Array.isArray(s.events) ? s.events.length : 0;
-    let failures = 0;
-    watchTimers.push(setInterval(async () => {
-      if (epoch !== watchEpoch) return;
-      const next = await fetchSession();
-      if (epoch !== watchEpoch) return;
-      if (!next) {
-        failures += 1;
-        if (failures >= 3) {
-          stopWatch();
-          const note = box.querySelector("[data-watch-note]");
-          if (note) note.textContent = "The watch paused — the computer did not answer. Reopen the session to watch again.";
-        }
-        return;
-      }
-      failures = 0;
-      const count = Array.isArray(next.events) ? next.events.length : 0;
-      if (count !== seen || next.status !== "open") {
-        seen = count;
-        const pre = box.querySelector("[data-watch-pre]");
-        const nearBottom = !pre || (pre.scrollHeight - pre.scrollTop - pre.clientHeight < 48);
-        const bodyEl = box.querySelector("[data-watch-body]");
-        if (bodyEl) bodyEl.innerHTML = renderBody(next);
-        const preNow = box.querySelector("[data-watch-pre]");
-        if (preNow && nearBottom) preNow.scrollTop = preNow.scrollHeight;
-      }
-      if (next.status !== "open") {
+    function draw(sess, noteText) {
+      const st = stateOf(sess);
+      const live = st === "running";
+      const waiting = st === "waiting";
+      const ask = agentLike(sess) && !live;
+      box.innerHTML = `<div class="mirror-ledger-replay-box">
+        <div class="mirror-ledger-replay-head"><b>${esc(sess.name || sess.id)}</b>
+        <button type="button" class="mirror-icon" data-ledger-close>Close</button></div>
+        <div class="mirror-ledger-watchbar">${chipFor(sess)}${live ? '<span class="mirror-ledger-elapsed" data-watch-elapsed></span>' : ""}${live && agentLike(sess) ? '<button type="button" class="mirror-icon" data-run-stop>Stop run</button>' : ""}${live || waiting ? '<button type="button" class="mirror-icon" data-watch-stop>Stop watching</button>' : ""}</div>
+        ${live ? '<p class="mirror-ledger-watch-note" data-watch-note>Watching the computer\u2019s session record — new work appears as the computer writes it.</p>' : ""}
+        ${waiting ? `<div class="mirror-ledger-question"><p class="mirror-ledger-replay-label">The agent is asking</p><p class="mirror-ledger-question-text">${esc(sess.question || "It needs your answer to continue.")}</p></div>` : ""}
+        <div data-watch-body>${renderBody(sess)}</div>
+        ${ask ? `<div class="mirror-ledger-ask">
+          <label>${waiting ? "Your answer" : "Continue this session"}<textarea data-ask-text rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="${waiting ? "Answer, and the agent picks up where it stopped" : "Ask a follow-up — the agent continues this session"}"></textarea></label>
+          <div class="mirror-ledger-ask-actions"><button type="button" class="mirror-ledger-send" data-ask-send>${waiting ? "Answer and continue" : "Send follow-up"}</button>
+          <span class="mirror-ledger-note" data-ask-note role="status" aria-live="polite">${esc(noteText || "")}</span></div></div>` : ""}
+        </div>`;
+      box.querySelector("[data-ledger-close]").addEventListener("click", () => { stopWatch(); box.innerHTML = ""; });
+      const stopWatchBtn = box.querySelector("[data-watch-stop]");
+      if (stopWatchBtn) stopWatchBtn.addEventListener("click", () => {
         stopWatch();
-        const bar = box.querySelector(".mirror-ledger-watchbar");
-        if (bar) bar.innerHTML = chipFor(next);
         const note = box.querySelector("[data-watch-note]");
-        if (note) note.textContent = "The session finished — this is its full record, and it replays from the top.";
+        if (note) note.textContent = "Watch stopped — this is the record as it stands. Reopen the session to watch again.";
+        stopWatchBtn.remove();
+      });
+      const stopRunBtn = box.querySelector("[data-run-stop]");
+      if (stopRunBtn) stopRunBtn.addEventListener("click", async () => {
+        stopRunBtn.disabled = true;
+        let r;
+        try { r = await transport().machine("/v1/agents/stop", { session: id }); }
+        catch (e) { r = { error: String(e && e.message || e) }; }
+        const next = await fetchSession();
+        if (epoch !== watchEpoch) return;
+        if (next) show(next, r && r.error ? r.error : "");
+      });
+      const sendBtn = box.querySelector("[data-ask-send]");
+      if (sendBtn) sendBtn.addEventListener("click", async () => {
+        const ta = box.querySelector("[data-ask-text]");
+        const note = box.querySelector("[data-ask-note]");
+        const text = ta ? ta.value.trim() : "";
+        if (!text) { if (note) note.textContent = waiting ? "Write the answer first." : "Write the follow-up first."; return; }
+        sendBtn.disabled = true;
+        if (note) note.textContent = "Sending\u2026";
+        let r;
+        try { r = await transport().machine("/v1/agents/run", { prompt: text, session: id, async: true }); }
+        catch (e) { r = { error: String(e && e.message || e) }; }
+        if (epoch !== watchEpoch) return;
+        if (!r || r.error || !r.data) {
+          sendBtn.disabled = false;
+          if (note) note.textContent = (r && r.error) || "That did not go through.";
+          return;
+        }
+        const next = await fetchSession();
+        if (epoch !== watchEpoch) return;
+        if (next) show(next);
+      });
+      const elapsedEl = box.querySelector("[data-watch-elapsed]");
+      if (elapsedEl && sess.startedAt) {
+        const tick = () => { elapsedEl.textContent = `running ${dur(sess.startedAt, new Date().toISOString())}`; };
+        tick();
+        watchTimers.push(setInterval(() => { if (epoch === watchEpoch) tick(); }, 1000));
       }
-    }, 10000));
+    }
+
+    function show(sess, noteText) {
+      watchTimers.forEach((t) => clearInterval(t));
+      watchTimers = [];
+      draw(sess, noteText);
+      const st = stateOf(sess);
+      if (st !== "running" && st !== "waiting") return;
+      let seen = Array.isArray(sess.events) ? sess.events.length : 0;
+      let failures = 0;
+      watchTimers.push(setInterval(async () => {
+        if (epoch !== watchEpoch) return;
+        const next = await fetchSession();
+        if (epoch !== watchEpoch) return;
+        if (!next) {
+          failures += 1;
+          if (failures >= 3) {
+            stopWatch();
+            const note = box.querySelector("[data-watch-note]");
+            if (note) note.textContent = "The watch paused — the computer did not answer. Reopen the session to watch again.";
+          }
+          return;
+        }
+        failures = 0;
+        if (stateOf(next) !== st) { show(next); return; }
+        const count = Array.isArray(next.events) ? next.events.length : 0;
+        if (count !== seen) {
+          seen = count;
+          const pre = box.querySelector("[data-watch-pre]");
+          const nearBottom = !pre || (pre.scrollHeight - pre.scrollTop - pre.clientHeight < 48);
+          const bodyEl = box.querySelector("[data-watch-body]");
+          if (bodyEl) bodyEl.innerHTML = renderBody(next);
+          const preNow = box.querySelector("[data-watch-pre]");
+          if (preNow && nearBottom) preNow.scrollTop = preNow.scrollHeight;
+        }
+      }, 10000));
+    }
+
+    show(first);
+    box.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   /* Mount under the Agents card in the hosts view, once per mount, cloud
