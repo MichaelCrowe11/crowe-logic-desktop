@@ -432,14 +432,42 @@
      surface is held to the desktop's shape, and this is not part of it. */
   window.__crowePersistenceRisk = persistenceRisk;
 
+  /* The cloud computer's machine token lives 30 days. When it lapses (or the
+     account's tokens were revoked) the phone still reads as paired, so every
+     call came back 401 and nothing ever paired again. A cloud pairing is
+     re-minted from the signed-in Crowe ID, so on a 401 the bridge pairs once
+     more and repeats the call; a desktop pairing has no such path. One
+     re-pair in flight at a time, at most once a minute. */
+  let repairing = null, repairedAt = 0;
+  async function repairCloud() {
+    if (!isCloudRemote() || !config.token) return false;
+    if (repairing) return repairing;
+    if (Date.now() - repairedAt < 60000) return false;
+    repairedAt = Date.now();
+    repairing = (async () => {
+      try { const r = await window.crowe.remote.pairCloud(); return Boolean(r && r.ok); }
+      catch { return false; }
+      finally { repairing = null; }
+    })();
+    return repairing;
+  }
+  async function machinePost(url, payload) {
+    const send = () => {
+      const headers = { "Content-Type": "application/json" };
+      if (config.remoteToken) headers.Authorization = `Bearer ${config.remoteToken}`;
+      return nativePost(url, headers, JSON.stringify(payload));
+    };
+    let r = await send();
+    if (r && r.status === 401 && url.startsWith(CLOUD_COMPUTER + "/") && await repairCloud()) r = await send();
+    return r;
+  }
+
   async function remoteCall(path, payload, timeoutNote) {
     const base = remoteBase();
     if (!base) return { error: "No machine is paired with this phone. Settings → Remote machine." };
-    const headers = { "Content-Type": "application/json" };
-    if (config.remoteToken) headers.Authorization = `Bearer ${config.remoteToken}`;
     let r;
     try {
-      r = await nativePost(`${base}${path}`, headers, JSON.stringify(payload));
+      r = await machinePost(`${base}${path}`, payload);
     } catch (e) {
       /* Almost always a sleeping desktop rather than anything broken, and that
          is worth saying: the machine is only reachable while it is awake and on
@@ -451,7 +479,7 @@
     if (!r) return { error: "the remote call needs the installed app" };
     let data = null;
     try { data = JSON.parse(r.text || "null"); } catch { /* not json — reported below */ }
-    if (r.status === 401) return { error: "the machine rejected this phone's token", status: 401 };
+    if (r.status === 401) return { error: base === CLOUD_COMPUTER ? "Your cloud computer did not accept this phone. Open Settings and tap Reconnect cloud computer." : "the machine rejected this phone's token", status: 401 };
     if (r.status === 404 && path !== "/health") return { error: `the machine has no ${path} endpoint. Update the desktop companion to use shared terminals.`, status: 404 };
     if (!r.ok) return { error: (data && data.detail) || `${timeoutNote || "remote call"} failed (HTTP ${r.status})`, current: data?.current, status: r.status };
     return { ok: true, data };
@@ -519,9 +547,7 @@
       if (t.ws || t.closed) return;
       t.connecting = true;
       try {
-        const r = await nativePost(`${CLOUD_COMPUTER}/v1/terminal/ticket`,
-          { "Content-Type": "application/json", Authorization: `Bearer ${config.remoteToken}` },
-          JSON.stringify({ session: t.id, cols: t.cols, rows: t.rows }));
+        const r = await machinePost(`${CLOUD_COMPUTER}/v1/terminal/ticket`, { session: t.id, cols: t.cols, rows: t.rows });
         if (t.closed) throw new Error("The terminal session ended.");
         let data = null; try { data = JSON.parse((r && r.text) || "null"); } catch { /* below */ }
         if (!r || !r.ok || !data || !data.url) throw Object.assign(new Error((data && data.detail) || `the terminal ticket was refused (HTTP ${r ? r.status : "?"})`), { status: r && r.status });
@@ -2665,6 +2691,7 @@
         let data = null;
         try { data = JSON.parse(r.text || "null"); } catch { /* reported below */ }
         if (r.status === 402) return { error: (data && data.detail) || "The cloud computer needs a Pro plan or higher.", upgrade: true };
+        if (r.status === 401) return { error: "Your Crowe ID sign-in has expired. Sign in again and the cloud computer reconnects." };
         if (!r.ok || !data || !data.token) return { error: (data && data.detail) || `pairing failed (HTTP ${r.status})` };
         if (generation !== authGeneration || !config.token || decodeJwt(config.token)?.sub !== subject) return { error: "Sign-in changed before pairing finished." };
         const where = pairAddress(data.url || CLOUD_COMPUTER);

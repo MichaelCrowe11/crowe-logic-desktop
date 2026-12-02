@@ -278,7 +278,13 @@
     const cfg = await window.crowe.getConfig().catch(() => null);
     const paired = Boolean(cfg?.remote?.configured);
     const cloudPaired = paired && Boolean(cfg?.remote?.cloud);
+    const signedIn = Boolean(cfg?.hasToken);
     if (!paired) void ensureCloudComputer();
+    const pairNote = !paired && signedIn
+      ? ((() => { try { return localStorage.getItem("crowe-cloud-autopair-off"); } catch { return null; } })() ? "Your cloud computer is disconnected from this phone."
+        : ensureCloudComputer.trying || !ensureCloudComputer.at ? "Connecting your cloud computer\u2026"
+        : ensureCloudComputer.error ? `Your cloud computer is not connected: ${ensureCloudComputer.error}` : "Your cloud computer is not connected yet.")
+      : "";
     const sessions = window.crowe?.sessions?.list ? await window.crowe.sessions.list().catch(() => []) : [];
     const hour = new Date().getHours();
     const greeting = hour < 5 ? "Working late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -297,7 +303,8 @@
       '</section>',
       '<section class="m-h-group" id="m-gates" aria-label="Authority gates" aria-live="polite"></section>',
       `<section class="m-h-group" aria-label="Your computer"><h2 class="m-h-label">Your computer</h2><div class="m-h-card">`,
-      `<div class="m-h-status"><i class="m-h-dot${paired ? " on" : ""}" aria-hidden="true"></i><div><b>${cloudPaired ? "Crowe cloud computer" : paired ? "Paired" : "Not paired"}</b><span>${cloudPaired ? "Your private Linux machine. It wakes when you use it; files in ~/persist are kept." : paired ? "Reachable while it is awake and on your private Tailscale network." : "Sign in with Crowe ID and your cloud computer connects on its own — files, terminal, and agents, no setup. Chat works either way."}</span></div></div>`,
+      `<div class="m-h-status"><i class="m-h-dot${paired ? " on" : ""}" aria-hidden="true"></i><div><b>${cloudPaired ? "Crowe cloud computer" : paired ? "Paired" : "Not paired"}</b><span>${cloudPaired ? "Your private Linux machine. It wakes when you use it; files in ~/persist are kept." : paired ? "Reachable while it is awake and on your private Tailscale network." : pairNote ? esc(pairNote) : "Sign in with Crowe ID and your cloud computer connects on its own — files, terminal, and agents, no setup. Chat works either way."}</span></div></div>`,
+      pairNote && !ensureCloudComputer.trying ? '<button type="button" class="primary m-h-cta" id="m-home-connect">Connect cloud computer</button>' : '',
       paired ? homeMode() : '',
       paired ? `<button type="button" class="primary m-h-cta" id="m-home-mirror">${cloudPaired ? "Agents, sessions &amp; terminal" : "Shared terminal and drafts"}</button>` : '',
       `<button type="button" class="${paired ? "ghost" : "primary"} m-h-cta" id="m-home-pair">${paired ? "Connection settings" : "Pair computer"}</button>`,
@@ -308,6 +315,12 @@
       sessions.length ? '<section class="m-h-group"><h2 class="m-h-label">Recent</h2><div class="m-h-card m-h-list">' + sessions.slice(0, 4).map((x) => `<button type="button" class="m-sess" data-session="${esc(x.id)}"><span>${esc(x.name || x.title || "Untitled")}</span><i class="m-chev" aria-hidden="true"></i></button>`).join("") + '</div></section>' : '',
       '</div>',
     ].join('');
+    $("m-home-connect")?.addEventListener("click", async () => {
+      try { localStorage.removeItem("crowe-cloud-autopair-off"); } catch { /* nothing stored */ }
+      ensureCloudComputer.refused = false; ensureCloudComputer.at = 0; ensureCloudComputer.error = "";
+      const b = $("m-home-connect"); if (b) { b.disabled = true; b.textContent = "Connecting\u2026"; }
+      await ensureCloudComputer();
+    });
     $("m-home-pair").addEventListener("click", () => { $("settings-btn").click(); remoteSection.scrollIntoView({ block: "center" }); });
     $("m-home-mirror")?.addEventListener("click", () => {
       __tapTab("Machine");
@@ -1501,8 +1514,13 @@
       if (cfg && cfg.remote && cfg.remote.configured) return;
       const r = await window.crowe.remote.pairCloud();
       if (r && r.upgrade) ensureCloudComputer.refused = true;
-    } catch { /* the next render or launch tries again */ }
-    finally { ensureCloudComputer.trying = false; }
+      // Say why on Home instead of leaving a phone that silently never pairs.
+      ensureCloudComputer.error = r && r.error ? String(r.error) : "";
+    } catch (e) { ensureCloudComputer.error = String((e && e.message) || e || "The cloud computer did not answer."); }
+    finally {
+      ensureCloudComputer.trying = false;
+      if (body.dataset.pane === "home" && typeof renderHome === "function") renderHome();
+    }
   }
 
   const remoteBadge = () => document.getElementById("m-remote-state");
