@@ -139,7 +139,11 @@
   }
 
   buildTabs();
-  window.addEventListener("crowe:remote", () => buildTabs());
+  // The Machine tab follows the paired class, which syncPaired() (below)
+  // sets only after the bridge's config read resolves. Rebuilding on the
+  // raw crowe:remote event raced that read and drew the tabs from the old
+  // state, so a paired phone never got its Machine tab; syncPaired rebuilds
+  // once the class has actually changed.
 
   /* The account badge: an avatar with the address's initial (mobile.css draws
      it). On the desktop a click signs out at once; on a phone that is one
@@ -295,10 +299,11 @@
       `<section class="m-h-group" aria-label="Your computer"><h2 class="m-h-label">Your computer</h2><div class="m-h-card">`,
       `<div class="m-h-status"><i class="m-h-dot${paired ? " on" : ""}" aria-hidden="true"></i><div><b>${cloudPaired ? "Crowe cloud computer" : paired ? "Paired" : "Not paired"}</b><span>${cloudPaired ? "Your private Linux machine. It wakes when you use it; files in ~/persist are kept." : paired ? "Reachable while it is awake and on your private Tailscale network." : "Sign in with Crowe ID and your cloud computer connects on its own — files, terminal, and agents, no setup. Chat works either way."}</span></div></div>`,
       paired ? homeMode() : '',
-      paired ? `<button type="button" class="primary m-h-cta" id="m-home-mirror">${cloudPaired ? "Cloud terminal" : "Shared terminal and drafts"}</button>` : '',
+      paired ? `<button type="button" class="primary m-h-cta" id="m-home-mirror">${cloudPaired ? "Agents, sessions &amp; terminal" : "Shared terminal and drafts"}</button>` : '',
       `<button type="button" class="${paired ? "ghost" : "primary"} m-h-cta" id="m-home-pair">${paired ? "Connection settings" : "Pair computer"}</button>`,
       '<details class="m-h-more"><summary>How pairing works</summary><p>Your Crowe cloud computer pairs itself: signed in, it is connected — it sleeps when idle, wakes when you use it, and ~/persist keeps your files. For a desktop, turn on Phone companion in Crowe Logic on your computer. Both devices need the same private Tailscale network, and the computer has to be awake. Open Shared terminal to watch a desktop session, take control, or edit its Control+G draft. The desktop app must stay running. Drafts return to the prompt for you to submit. File tools and commands have activity receipts; terminal keystrokes and draft contents are not logged.</p></details>',
       '</div></section>',
+      cloudPaired ? '<section class="m-h-group" id="m-agent-work" aria-live="polite" hidden></section>' : '',
       paired ? '<section class="m-h-group" id="m-activity" aria-live="polite"><h2>Activity on your computer</h2><p class="m-home-empty">Checking&hellip;</p></section>' : '',
       sessions.length ? '<section class="m-h-group"><h2 class="m-h-label">Recent</h2><div class="m-h-card m-h-list">' + sessions.slice(0, 4).map((x) => `<button type="button" class="m-sess" data-session="${esc(x.id)}"><span>${esc(x.name || x.title || "Untitled")}</span><i class="m-chev" aria-hidden="true"></i></button>`).join("") + '</div></section>' : '',
       '</div>',
@@ -320,6 +325,7 @@
       __tapTab("Chat");
     }));
     if (paired) renderActivity();
+    if (cloudPaired) renderAgentWork();
     renderGates();
     startGates(true);
     homePane.querySelectorAll("[data-task]").forEach((button) => button.addEventListener("click", () => {
@@ -344,6 +350,40 @@
     if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
     return new Date(at).toLocaleDateString([], { month: "short", day: "numeric" });
   }
+  /* Agent work on Home: the one thing an owner must not miss is an agent
+     paused on a question, so Home reads the computer's session list and says
+     how many are waiting or running, one tap from the session view. Silent
+     when there is nothing in flight. */
+  async function renderAgentWork() {
+    const host = $("m-agent-work");
+    const t = window.croweMirrorTransport;
+    if (!host || !t || typeof t.machine !== "function") return;
+    let r;
+    try { r = await t.machine("/v1/sessions", { limit: 30 }); } catch { return; }
+    if (!host.isConnected || !r || r.error || !r.data || !Array.isArray(r.data.sessions)) return;
+    const st = (x) => x.state || (x.status === "open" ? "running" : x.status);
+    // The list's summary updates only when a record is read (see sessions.js),
+    // so read the in-flight ones; that is also what moves them on the computer.
+    let agentish = r.data.sessions.filter((x) => x.kind !== "terminal");
+    const inflight = agentish.filter((x) => st(x) === "running").slice(0, 3);
+    const fresh = await Promise.all(inflight.map((x) => t.machine("/v1/sessions/get", { id: x.id }).then((g) => g && g.data && g.data.session).catch(() => null)));
+    const byId = new Map(fresh.filter(Boolean).map((g) => [g.id, g]));
+    agentish = agentish.map((x) => byId.get(x.id) || x);
+    if (!host.isConnected) return;
+    const waiting = agentish.filter((x) => st(x) === "waiting").length;
+    const running = agentish.filter((x) => st(x) === "running").length;
+    if (!waiting && !running) { host.hidden = true; return; }
+    const line = [waiting ? `${waiting} waiting on you` : "", running ? `${running} running` : ""].filter(Boolean).join(" · ");
+    host.hidden = false;
+    host.innerHTML = `<h2 class="m-h-label">Agent work</h2><button type="button" class="m-h-card m-h-work${waiting ? " is-waiting" : ""}" id="m-home-work"><b>${esc(line)}</b><span>${waiting ? "An agent asked a question and is paused for your answer." : "Running on your cloud computer — open to watch it live."}</span></button>`;
+    $("m-home-work").addEventListener("click", () => {
+      $("m-home-mirror")?.click();
+      // The ledger may have been drawn earlier; reload it and bring it into view.
+      setTimeout(() => document.querySelector(".phone-mirror [data-sessions]")?.dispatchEvent(new CustomEvent("crowe:open-session", { detail: {} })), 400);
+    });
+  }
+  window.addEventListener("crowe:sessions", () => { if (body.dataset.pane === "home") renderAgentWork(); });
+
   async function renderActivity() {
     const host = $("m-activity");
     if (!host || !window.crowe?.remote?.activity) return;
@@ -1431,7 +1471,9 @@
   async function syncPaired() {
     try {
       const cfg = await window.crowe.getConfig();
+      const was = body.classList.contains("m-paired");
       body.classList.toggle("m-paired", Boolean(cfg && cfg.remote && cfg.remote.configured));
+      if (was !== body.classList.contains("m-paired")) buildTabs();
       // The placeholder is drawn from the same fact and is not watching this
       // class, so it would go on naming the grow log until the next tier tap.
       if (typeof window.__croweHint === "function") window.__croweHint();

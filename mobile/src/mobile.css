@@ -942,3 +942,10 @@ body.mobile label.chk:has(#cfg-phone-gates) { display: none; }
 
 /* Conversation metadata remains editable without iOS focus zoom. */
 body.mobile .sess-meta input, body.mobile .sess-meta textarea { font-size:16px; }
+
+/* Home: agent work in flight (renderAgentWork). Brass when an agent waits on the owner. */
+body.mobile .m-h-work { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+body.mobile .m-h-work b { font-size: 16px; }
+body.mobile .m-h-work span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+body.mobile .m-h-work.is-waiting { border-color: var(--signal); }
+body.mobile .m-h-work.is-waiting b { color: var(--gold-text); }

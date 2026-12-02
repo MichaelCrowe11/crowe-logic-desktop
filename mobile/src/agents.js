@@ -57,6 +57,7 @@
       return;
     }
     const agents = r.data.agents;
+    window.__croweAgentNames = Object.fromEntries(agents.map((x) => [x.id, x.name]));
     status.textContent = agents.filter((a) => a.installed).length + " of " + agents.length + " agents ready.";
     list.innerHTML = agents.map((a) => row(a)).join("");
     list.querySelectorAll("[data-ask]").forEach((btn) => btn.addEventListener("click", () => toggleAsk(el, btn.dataset.ask)));
@@ -105,9 +106,14 @@
     btn.disabled = false;
     if (!r || r.error || !r.data) { note.textContent = (r && r.error) || "The ask did not go through."; return; }
     ta.value = "";
-    note.textContent = "Working — it runs as a session in the Sessions list below. Watch it there; if it needs a decision, it asks there and waits for your answer.";
-    const refresh = document.querySelector("[data-ledger-refresh]");
-    if (refresh) refresh.click();
+    note.textContent = "Started. It runs on your cloud computer even if you close the app; if it needs a decision it waits for your answer.";
+    const sid = r.data.session_id;
+    const ledger = document.querySelector(".phone-mirror [data-sessions]");
+    if (ledger) {
+      ledger.dispatchEvent(new CustomEvent("crowe:open-session", { detail: { id: sid } }));
+      const form = el.querySelector(`[data-form="${CSS.escape(id)}"]`);
+      if (form) setTimeout(() => { form.hidden = true; note.textContent = ""; }, 4000);
+    }
   }
 
   /* The mirror mounts its hosts view on demand and remounts it as the person

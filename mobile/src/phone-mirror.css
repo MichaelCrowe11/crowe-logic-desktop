@@ -351,3 +351,6 @@
    browser agent's work shown, not described. Same 1px rule and 8px
    radius as the recorded-output block it sits beside. */
 .mirror-ledger-shot{display:block;width:100%;height:auto;margin:0;border:1px solid var(--mt-line);border-radius:8px;background:var(--mt-bg)}
+/* Watch bar: the controls keep one line each and wrap as a row, not word by word. */
+.mirror-ledger-watchbar { flex-wrap: wrap; }
+.mirror-ledger-watchbar .mirror-icon { white-space: nowrap; }

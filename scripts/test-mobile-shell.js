@@ -102,8 +102,14 @@ const PRELUDE = `
   window.__settle = (ms) => new Promise((r) => setTimeout(r, ms || 400));
   window.__drawerOpen = () => !document.body.classList.contains("sidebar-collapsed");
   // 1.1: the workspace pane is reached through the Machine tab, which exists only
-  // once a machine is paired. Tests pair by class and rebuild the bar.
-  window.__pair = (on) => { document.body.classList.toggle("m-paired", on); window.dispatchEvent(new Event("crowe:remote")); };
+  // once a machine is paired. Tests pair the way the phone does: the bridge's
+  // config reports the pairing, then crowe:remote fires and mobile-ui.js
+  // re-reads it (a class set by hand would be undone by that read, and the
+  // bar is rebuilt only from the config, never from the bare event).
+  const __realGetConfig = window.crowe.getConfig;
+  let __paired = null;
+  window.crowe.getConfig = async () => { const c = await __realGetConfig(); return __paired === null ? c : { ...c, remote: { ...(c.remote || {}), configured: __paired } }; };
+  window.__pair = (on) => { __paired = Boolean(on); window.dispatchEvent(new Event("crowe:remote")); };
   true;   // executeJavaScript clones what the script evaluates to, and a function cannot be cloned
 `;
 

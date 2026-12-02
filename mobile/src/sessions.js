@@ -76,6 +76,12 @@
       '<p class="mirror-ledger-foot">Every session is recorded on the computer — chat asks and terminal work in one ledger. A running session opens as a live watch on that record; a finished agent session takes follow-ups in the same session. Saved key values are redacted out of the record before it is stored.</p>',
     ].join("");
     el.querySelector("[data-ledger-refresh]").addEventListener("click", () => load(el));
+    // agents.js hands a just-started ask straight to its live watch.
+    el.addEventListener("crowe:open-session", (e) => {
+      load(el, true);
+      if (e.detail && e.detail.id) replay(el, e.detail.id);
+      else setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+    });
     return el;
   }
 
@@ -94,32 +100,60 @@
     return `<span class="mirror-ledger-pill">Done${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
   };
 
+  // The store records the agent's id ("claude"); the person knows it by name.
+  const AGENT_NAMES = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI", opencode: "OpenCode", aider: "Aider", crowe: "Crowe Logic", deepparallel: "DeepParallel", browser: "Browser agent" };
+  const titleOf = (s) => {
+    if (s.kind === "terminal") return s.name || s.id;
+    const id = s.agent || s.name;
+    return AGENT_NAMES[id] || window.__croweAgentNames?.[id] || s.name || s.id;
+  };
+
   function row(s) {
     const kind = s.kind === "terminal" ? "Terminal" : (s.kind === "browser" || s.agent === "browser") ? "Browser" : "Agent";
     const st = stateOf(s);
     const meta = [
       when(s.startedAt),
       st === "waiting" ? "paused for your answer" : st === "running" ? "still open" : dur(s.startedAt, s.endedAt),
-      `${s.events || 0} events`,
+      `${s.events || 0} ${(s.events || 0) === 1 ? "event" : "events"}`,
     ].filter(Boolean).join(" · ");
     return `<button type="button" class="mirror-ledger-row" data-ledger-open="${esc(s.id)}">
-      <span class="mirror-ledger-row-main"><b>${esc(s.name || s.id)}</b><span>${esc(kind)} · ${esc(meta)}</span></span>${chipOf(s)}
+      <span class="mirror-ledger-row-main"><b>${esc(titleOf(s))}</b><span>${esc(kind)} · ${esc(meta)}</span></span>${chipOf(s)}
     </button>`;
   }
 
-  async function load(el) {
+  /* The store's list is a summary the computer updates only when a session's
+     full record is read: a detached agent run that finished, failed, or
+     stopped to ask a question still lists as running until someone opens
+     it. So the ledger reads the full record of each in-flight agent session
+     itself (a handful at most, well inside the computer's rate limit) and
+     re-reads the list while anything is still in flight — otherwise a
+     question would never surface under Waiting on you on its own. */
+  let ledgerTimer = null;
+  async function freshen(t, list) {
+    const inflight = list.filter((s) => s.kind !== "terminal" && stateOf(s) === "running").slice(0, 4);
+    if (!inflight.length) return list;
+    const got = await Promise.all(inflight.map(async (s) => {
+      try { const r = await t.machine("/v1/sessions/get", { id: s.id }); return r && !r.error && r.data && r.data.session; } catch { return null; }
+    }));
+    const byId = new Map();
+    got.forEach((g) => { if (g && g.id) { const { events, ...rest } = g; byId.set(g.id, { ...rest, events: Array.isArray(events) ? events.length : events }); } });
+    return list.map((s) => byId.get(s.id) || s);
+  }
+
+  async function load(el, quiet) {
+    clearTimeout(ledgerTimer);
     const status = el.querySelector("[data-ledger-status]");
     const groups = el.querySelector("[data-ledger-groups]");
     const t = transport();
     if (!t || typeof t.machine !== "function") { status.textContent = "This build cannot reach the session store yet."; return; }
-    status.textContent = "Reading the computer\u2019s session record\u2026";
+    if (!quiet) status.textContent = "Reading the computer\u2019s session record\u2026";
     let r;
     try { r = await t.machine("/v1/sessions", { limit: 30 }); } catch (e) { r = { error: String(e && e.message || e) }; }
     if (!r || r.error || !r.data || !Array.isArray(r.data.sessions)) {
       status.textContent = (r && r.error) || "The cloud computer did not answer. It wakes on the next request — try Refresh in a moment.";
       return;
     }
-    const all = r.data.sessions;
+    const all = await freshen(t, r.data.sessions);
     if (!all.length) {
       status.textContent = "No sessions recorded yet. Ask an agent or open a terminal and the work lands here.";
       groups.innerHTML = "";
@@ -138,6 +172,10 @@
     groups.innerHTML = group("Waiting on you", waiting) + group("Running", running) + group("Done", done);
     groups.querySelectorAll("[data-ledger-open]").forEach((btn) =>
       btn.addEventListener("click", () => replay(el, btn.dataset.ledgerOpen)));
+    window.dispatchEvent(new CustomEvent("crowe:sessions", { detail: { waiting: waiting.length, running: running.length } }));
+    // Keep the list honest while work is in flight, but only while the
+    // ledger is actually on screen — a hidden panel costs nothing.
+    if (running.length) ledgerTimer = setTimeout(() => { if (el.isConnected && el.checkVisibility?.() !== false) load(el, true); else ledgerTimer = setTimeout(() => load(el, true), 15000); }, 15000);
   }
 
   /* Key-use receipts: an application fill records its prompt in the
@@ -177,7 +215,9 @@
     if (st === "waiting") return '<span class="mirror-ledger-pill is-waiting">Waiting on you</span>';
     if (st === "stopped") return '<span class="mirror-ledger-pill">Stopped</span>';
     if (st === "failed" || s.status === "error") return '<span class="mirror-ledger-pill is-error">Error</span>';
-    const label = s.status === "done" ? "Done" : (s.status || "Done");
+    // Agent sessions carry their outcome in state; status is the older
+    // terminal-era field and can still read "running" on a finished record.
+    const label = st === "done" || s.status === "done" || !s.status ? "Done" : s.status;
     return `<span class="mirror-ledger-pill">${esc(label)}${typeof s.exit === "number" ? ` · exit ${s.exit}` : ""}</span>`;
   }
 
@@ -236,7 +276,7 @@
       const waiting = st === "waiting";
       const ask = agentLike(sess) && !live;
       box.innerHTML = `<div class="mirror-ledger-replay-box">
-        <div class="mirror-ledger-replay-head"><b>${esc(sess.name || sess.id)}</b>
+        <div class="mirror-ledger-replay-head"><b>${esc(titleOf(sess))}</b>
         <button type="button" class="mirror-icon" data-ledger-close>Close</button></div>
         <div class="mirror-ledger-watchbar">${chipFor(sess)}${live ? '<span class="mirror-ledger-elapsed" data-watch-elapsed></span>' : ""}${live && agentLike(sess) ? '<button type="button" class="mirror-icon" data-run-stop>Stop run</button>' : ""}${live || waiting ? '<button type="button" class="mirror-icon" data-watch-stop>Stop watching</button>' : ""}</div>
         ${live ? '<p class="mirror-ledger-watch-note" data-watch-note>Watching the computer\u2019s session record — new work appears as the computer writes it.</p>' : ""}
@@ -327,7 +367,7 @@
           const preNow = box.querySelector("[data-watch-pre]");
           if (preNow && nearBottom) preNow.scrollTop = preNow.scrollHeight;
         }
-      }, 10000));
+      }, 4000));
     }
 
     show(first);

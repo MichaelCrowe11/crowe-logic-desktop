@@ -202,7 +202,14 @@
   }
   async function nativePost(url, headers, body) {
     if (!CapHttp) return null;
-    const readTimeout = /\/(sessions|draft)\//.test(url) ? 10000 : 650000;
+    // The desktop companion's shared-terminal routes (/sessions/…, /draft/…)
+    // answer at once or not at all, so they fail fast. The cloud computer's
+    // control routes (/v1/…) may first wake the sandbox, which takes longer
+    // than 10 s; giving them the fast budget made the session watch report
+    // the computer as unreachable while it was simply waking.
+    const path = (() => { try { return new URL(url).pathname; } catch { return ""; } })();
+    const longRun = /^\/v1\/(agents\/run|applications\/fill|run|image)$/.test(path);
+    const readTimeout = longRun ? 650000 : path.startsWith("/v1/") ? 90000 : /\/(sessions|draft)\//.test(path) ? 10000 : 650000;
     // Capacitor iOS uses connectTimeout as URLRequest.timeoutInterval, even
     // while waiting for the reply. Keep its timeout at the response budget;
     // Android has separate connect and read limits.

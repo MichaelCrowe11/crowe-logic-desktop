@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
     assert.equal(await run(`document.body.dataset.pane`), 'home');
     assert.equal(await run(`document.querySelector('#m-home-pane .m-h-title').textContent`), 'What are we working on?');
     // The prerequisite is on screen, not folded into a disclosure.
-    assert.equal(await run(`[...document.querySelectorAll('#m-home-pane .m-h-status span')].some(e => e.checkVisibility() && /awake/.test(e.textContent) && /Tailscale/.test(e.textContent))`), true);
+    assert.equal(await run(`[...document.querySelectorAll('#m-home-pane .m-h-status span')].some(e => e.checkVisibility() && /cloud computer connects on its own/.test(e.textContent))`), true);
     assert.equal(await run(`!!document.getElementById('m-home-mode')`), false, 'unpaired Home names no operating mode');
     assert.equal(await run(`document.querySelector('#spaces [data-space="cultivation"]').checkVisibility()`), false);
     assert.equal(await run(`document.querySelector('#m-tabs').textContent.includes('Log')`), false);
