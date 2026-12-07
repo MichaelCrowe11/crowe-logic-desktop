@@ -422,7 +422,8 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, nodeIntegration: false, webviewTag: true,
       sandbox: true,
-      additionalArguments: [`--crowe-spaces=${spaces.join(",")}`, `--crowe-edition=${JSON.stringify(publicEditionDescriptor(EDITION))}`],
+      additionalArguments: [`--crowe-spaces=${spaces.join(",")}`, `--crowe-edition=${JSON.stringify(publicEditionDescriptor(EDITION))}`,
+        ...(process.mas ? ["--crowe-store=mas"] : [])],
     },
   });
   /* Held back until the renderer has painted a frame.
@@ -703,7 +704,11 @@ ipcMain.handle("crowe:license:select", (_event, { workspaceId } = {}) => {
   saveConfig({ licenseWorkspaceId: workspaceId });
   return { ok: true, selectedWorkspaceId: workspaceId };
 });
+// Mac App Store build: no purchase or billing hand-off (guideline 3.1.1).
+// The preload already hides these; the main process refuses them as well.
+const STORE_BILLING_REFUSAL = { ok: false, error: "Manage your plan from your account on the web." };
 ipcMain.handle("crowe:license:billing", async () => {
+  if (process.mas) return STORE_BILLING_REFUSAL;
   try {
     const result = await licensedFetch("/api/billing/portal/self", "POST");
     if (result.status >= 400 || !result.data?.url) return { error: "Billing portal is unavailable" };
@@ -742,6 +747,7 @@ function planOf(user) {
 }
 ipcMain.handle("crowe:billing:plan", () => planOf(currentUser()));
 ipcMain.handle("crowe:billing:catalog", async () => {
+  if (process.mas) return STORE_BILLING_REFUSAL;
   try {
     const r = await fetch(`${CHECKOUT_URL}/v1/catalog`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
     if (!r.ok) return { error: `Catalog unavailable (${r.status}).` };
@@ -749,6 +755,7 @@ ipcMain.handle("crowe:billing:catalog", async () => {
   } catch { return { error: "Catalog could not be reached." }; }
 });
 ipcMain.handle("crowe:billing:checkout", async (_e, { slug = "pro" } = {}) => {
+  if (process.mas) return STORE_BILLING_REFUSAL;
   if (typeof slug !== "string" || !/^[a-z0-9-]{1,40}$/.test(slug)) return { ok: false, error: "Unknown plan." };
   const user = currentUser();
   if (!user || !user.email) return { ok: false, error: "Sign in with Crowe ID first, so the upgrade lands on the right account." };

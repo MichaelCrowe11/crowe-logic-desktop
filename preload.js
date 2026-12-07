@@ -20,6 +20,11 @@ const EDITION = (() => {
   catch { return Object.freeze({ id: "desktop", productName: "Crowe Logic", allowedSpaces: ["chat", "projects"], defaultSpaces: ["chat", "projects"], landingSpace: "chat", capabilities: { grow: false, farm: false, sense: false }, legacyAccess: false }); }
 })();
 
+// Store-governed build (Mac App Store). Purchase paths are not exposed there:
+// App Store guideline 3.1.1 requires Apple's in-app purchase for digital
+// plans, so the store build neither sells nor links to a checkout.
+const STORE_GOVERNED = (process.argv || []).includes("--crowe-store=mas");
+
 // Keep the farm contract even when Electron rejects before a handler runs.
 async function farmInvoke(channel, ...args) {
   try {
@@ -102,7 +107,9 @@ contextBridge.exposeInMainWorld("crowe", {
   },
   license: {
     status: () => ipcRenderer.invoke("crowe:license:status"),
-    billing: () => ipcRenderer.invoke("crowe:license:billing"),
+    billing: STORE_GOVERNED
+      ? () => Promise.resolve({ error: "Manage your plan from your account on the web." })
+      : () => ipcRenderer.invoke("crowe:license:billing"),
     select: (workspaceId) => ipcRenderer.invoke("crowe:license:select", { workspaceId }),
   },
   /* The member's own plan and the one ladder. `license` above is the
@@ -111,12 +118,14 @@ contextBridge.exposeInMainWorld("crowe", {
      renderer/plan.js is the same file's worth of logic on both surfaces, but
      `checkout` here opens the browser in the main process and reports that it
      opened rather than returning a URL for the renderer to navigate to. */
-  billing: {
+  // Absent in the store build, which makes renderer/plan.js stand down.
+  billing: STORE_GOVERNED ? undefined : {
     plan: () => ipcRenderer.invoke("crowe:billing:plan"),
     catalog: () => ipcRenderer.invoke("crowe:billing:catalog"),
     checkout: (slug = "pro") => ipcRenderer.invoke("crowe:billing:checkout", { slug }),
     refresh: () => ipcRenderer.invoke("crowe:billing:refresh"),
   },
+  storeGoverned: STORE_GOVERNED,
   // Approve/reject a proposed file edit.
   edit: { decide: (id, approved) => ipcRenderer.invoke("crowe:edit:decide", { id, approved }) },
   // Allow or deny an action that cannot be taken back (force-push, recursive
