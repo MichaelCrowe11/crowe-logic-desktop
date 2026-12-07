@@ -137,14 +137,18 @@ app.whenReady().then(async () => {
     await js(`setSpace("projects")`); await sleep(900); await shoot(win, "2-projects-home");
     await js(`document.querySelector('[data-lane="deployments"]').click()`); await sleep(900); await shoot(win, "3-projects-deployments");
     await js(`document.querySelector('[data-lane="deepwork"]').click()`); await sleep(600); await shoot(win, "4-projects-deepwork");
-    await js(`setSpace("cultivation")`); await sleep(400); await shoot(win, "6-cultivation");
+    // Cultivation belongs to the Mycology edition; the default Desktop edition refuses it.
+    if (await js(`ordinarySpaceIds().includes("cultivation")`)) {
+      await js(`setSpace("cultivation")`); await sleep(400); await shoot(win, "6-cultivation");
+    }
     await js(`document.body.classList.add("dark"); setSpace("projects")`); await sleep(900); await shoot(win, "7-projects-home-dark");
     await js(`setSpace("chat"); document.body.classList.remove("dark"); localStorage.setItem("crowe-space","chat")`);
     await sleep(300);
     // Every shipped lane, in both themes and at the minimum desktop width.
     // Discover navigation from the registry; removed spaces cannot inflate coverage.
     await js(`[...panels].forEach((p) => closePanel(p.id)); addPanel("operator")`);
-    const routes = await js(`Object.entries(SPACES).flatMap(([space, spec]) => spec.nav
+    // Only the spaces this edition allows: a space the edition refuses is not a lane it ships.
+    const routes = await js(`Object.entries(SPACES).filter(([space]) => ordinarySpaceIds().includes(space)).flatMap(([space, spec]) => spec.nav
       ? [...document.querySelectorAll("#" + spec.nav + " .sn-item")].map(b => ({space, lane:b.dataset[spec.laneAttr], nav:spec.nav, attr:spec.laneAttr}))
       : [{space, lane:null}])`);
     for (const width of [1280, 1024]) {
