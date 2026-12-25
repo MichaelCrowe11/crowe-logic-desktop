@@ -263,7 +263,9 @@
         catch (e) { r = { error: String(e && e.message || e) }; }
         const next = await fetchSession();
         if (epoch !== watchEpoch) return;
-        if (next) show(next, r && r.error ? r.error : "");
+        if (next) { show(next, r && r.error ? r.error : ""); return; }
+        const note = box.querySelector("[data-watch-note]");
+        if (note) note.textContent = "Stop status could not be confirmed. Close and reopen the session to check before trying again.";
       });
       const sendBtn = box.querySelector("[data-ask-send]");
       if (sendBtn) sendBtn.addEventListener("click", async () => {
@@ -284,7 +286,8 @@
         }
         const next = await fetchSession();
         if (epoch !== watchEpoch) return;
-        if (next) show(next);
+        if (next) { show(next); return; }
+        if (note) note.textContent = "Your request was accepted. Close and reopen this session to refresh its status; do not send it again.";
       });
       const elapsedEl = box.querySelector("[data-watch-elapsed]");
       if (elapsedEl && sess.startedAt) {
